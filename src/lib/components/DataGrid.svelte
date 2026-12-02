@@ -33,5 +33,7 @@
 		gap: var(--grid-gap);
 		padding: 0 var(--grid-padding-x) var(--grid-padding-y);
 		background-color: var(--blue);
+		transform: translateY(var(--scroll-compensation));
+		margin-bottom: var(--scroll-compensation);
 	}
 </style>

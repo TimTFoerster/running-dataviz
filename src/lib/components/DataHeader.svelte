@@ -24,7 +24,7 @@
         justify-content: space-between;
 
         position: sticky;
-        top: 0;
+        top: var(--header-current-height);
         z-index: 1;
     }
 

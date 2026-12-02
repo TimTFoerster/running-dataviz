@@ -17,6 +17,7 @@
     a {
         text-decoration: none;
         color: var(--light);
+        height: 100%;
     }
 
     a:hover {
@@ -29,7 +30,7 @@
         background-color: var(--btn-color);
         color: var(--light);
 
-        aspect-ratio: 1 / 1;
+        height: 100%;
         display: flex;
         justify-content: start;
         align-items: end;
