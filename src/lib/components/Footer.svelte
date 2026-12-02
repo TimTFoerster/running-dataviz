@@ -1,7 +1,7 @@
 
 <footer>
     <span>&copy; timfoerster</span>
-    <span>design inspired by olympia 1972 by otl aicher</span>
+    <span>inspiriert vom olympia 1972 design (otl aicher)</span>
 </footer>
 
 <style>

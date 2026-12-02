@@ -33,5 +33,7 @@
 </aside>
 
 <style>
-    
+    main {
+        background-color: var(--blue);
+    }
 </style>
