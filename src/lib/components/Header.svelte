@@ -3,10 +3,10 @@
 	import NavButton from './NavButton.svelte';
 	import logo from '#lib/assets/logo.svg';
 	const navItems = [
-		{ id: 'olympiapark', label: 'Training im\nOlympiapark', color: COLOR_VARS.blue },
-		{ id: 'urlaub', label: 'Training im\nUrlaub', color: COLOR_VARS.green },
-		{ id: 'halbmarathon', label: 'Halb-\nmarathon', color: COLOR_VARS.yellow },
-		{ id: 'projekt', label: 'Über das\nProjekt', color: COLOR_VARS.orange },
+		{ id: 'olympiapark', label: 'Training im Olympiapark', color: COLOR_VARS.blue },
+		{ id: 'urlaub', label: 'Training im Urlaub', color: COLOR_VARS.green },
+		{ id: 'halbmarathon', label: 'Halbmarathon', color: COLOR_VARS.yellow },
+		{ id: 'projekt', label: 'Über das Projekt', color: COLOR_VARS.orange },
 		{ id: 'kontakt', label: 'Kontakt', color: COLOR_VARS.silver }
 	];
 	let { navCount = navItems.length + 1 } = $props();

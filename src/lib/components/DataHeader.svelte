@@ -22,6 +22,10 @@
         display: flex;
         flex-direction: row;
         justify-content: space-between;
+
+        position: sticky;
+        top: 0;
+        z-index: 1;
     }
 
     .title-subtitle {
