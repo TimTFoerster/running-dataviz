@@ -1,6 +1,37 @@
 <!-- src/routes/olympiapark/+page.svelte -->
 <script lang="ts">
 	import RunTile from './RunTile.svelte';
+	import runsAnalysis from '#lib/assets/data/runs_analysis.json';
+
+	interface RunAnalysis {
+		run_id: string;
+		summary: {
+			avg_pace_min_km: number;
+			distance_km: number;
+			avg_heart_rate: number;
+			avg_cadence_spm: number;
+		};
+	}
+
+	interface RunData {
+		id: string;
+		svg: string;
+		analysis?: RunAnalysis;
+	}
+
+	let {
+		selectedRunId,
+		onSelectRun,
+		onHoverRun
+	}: {
+		selectedRunId: string | null;
+		onSelectRun: (id: string) => void;
+		onHoverRun: (id: string | null) => void;
+	} = $props();
+
+	const analysisByRunId = new Map(
+		(runsAnalysis as RunAnalysis[]).map((analysis) => [analysis.run_id, analysis])
+	);
 
 	const svgModules = import.meta.glob('#lib/assets/runs/*.svg', {
 		eager: true,
@@ -8,21 +39,26 @@
 		import: 'default'
 	}) as Record<string, string>;
 
-	const runs = Object.entries(svgModules)
+	const runs: RunData[] = Object.entries(svgModules)
 		.sort(([pathA], [pathB]) => pathA.localeCompare(pathB))
 		.map(([path, svg]) => {
 			const id = path.split('/').pop()?.replace('.svg', '') ?? '';
 			return {
 				id,
-				svg
-				// Later: ...telemetryById[id]
+				svg,
+				analysis: analysisByRunId.get(id)
 			};
 		});
 </script>
 
 <section class="runs-grid">
 	{#each runs as run (run.id)}
-		<RunTile {run} />
+		<RunTile
+			{run}
+			selected={selectedRunId === run.id}
+			onSelect={onSelectRun}
+			onHover={onHoverRun}
+		/>
 	{/each}
 </section>
 
@@ -30,6 +66,8 @@
 	.runs-grid {
 		display: grid;
 		grid-template-columns: repeat(4, var(--item-size));
+		grid-auto-rows: var(--item-size);
+		align-content: start;
 		gap: var(--grid-gap);
 		padding: 0 var(--grid-padding-x) var(--grid-padding-y);
 		background-color: var(--blue);
