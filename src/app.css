@@ -1,0 +1,96 @@
+:root {
+	--blue: #00bee1;
+	--green: #8cc53e;
+	--silver: #b1b2b4;
+	--violet: #5581c3;
+	--dark-green: #00b16a;
+	--orange: #f89e1d;
+	--yellow: #ffd300;
+	--light: #fefefe;
+	--dark: #000000;
+
+	--navitem-size: 8rem;
+	--item-size: 10rem;
+    --grid-gap: 1rem;
+    --grid-padding-x: 3rem;
+    --grid-padding-y: 1.5rem;
+
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	font-family: Helvetica, Arial;
+	font-weight: 400;
+	display: grid;
+	grid-template-columns:
+		minmax(0, 1fr)
+		minmax(0, 8rem)
+		calc(
+            var(--item-size) * 4
+            + var(--grid-gap) * 3
+            + var(--grid-padding-x) * 2
+        ) /* 784px */
+		minmax(0, 8rem)
+		minmax(0, 1fr);
+	grid-template-rows: auto 1fr auto;
+	column-gap: 2rem;
+	row-gap: 0;
+
+	background-color: var(--light);
+}
+
+header {
+	grid-column: 3;
+	grid-row: 1;
+    margin-bottom: 2rem;
+}
+
+.aside-left {
+	grid-column: 2;
+	grid-row: 2;
+}
+
+main {
+	grid-column: 3;
+	grid-row: 2;
+}
+
+.aside-right {
+	grid-column: 4;
+	grid-row: 2;
+}
+
+footer {
+    grid-column: 3;
+    grid-row: 3;
+    margin-top: 2rem;
+}
+
+h1,
+h2,
+h3 {
+	font-weight: 400;
+    padding: 0;
+    margin: 0;
+}
+
+h1 {
+	font-size: 56px;
+	letter-spacing: -1.68px;
+}
+
+h2 {
+	font-size: 24px;
+	line-height: 118%;
+	letter-spacing: -0.24px;
+	margin: 0 0 8px;
+}
+
+p {
+	margin: 0;
+}
