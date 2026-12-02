@@ -52,22 +52,24 @@ header {
 
 .aside-left {
 	grid-column: 2;
-	grid-row: 2;
+	grid-row: 3;
 }
 
 main {
 	grid-column: 3;
-	grid-row: 2;
+	grid-row: 2 / 4;
+    display: grid;
+    grid-template-rows: subgrid;
 }
 
 .aside-right {
 	grid-column: 4;
-	grid-row: 2;
+	grid-row: 3;
 }
 
 footer {
     grid-column: 3;
-    grid-row: 3;
+    grid-row: 4;
     margin-top: 2rem;
 }
 

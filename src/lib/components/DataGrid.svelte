@@ -20,7 +20,7 @@
 		});
 </script>
 
-<section class="runs-grid content">
+<section class="runs-grid">
 	{#each runs as run (run.id)}
 		<RunTile {run} />
 	{/each}

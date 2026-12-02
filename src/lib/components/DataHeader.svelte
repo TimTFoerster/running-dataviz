@@ -3,7 +3,7 @@
     let { title, subtitles, color } = $props();
 </script>
 
-<div class="container content-header" style:--bg-color={color}>
+<div class="container" style:--bg-color={color}>
     <div class="title-subtitle">
         <h1 class="title">{title}</h1>
         <div class="subtitles">
