@@ -5,7 +5,7 @@
 		artist: string;
 	}
 
-	let { songs }: { songs: Song[] | null } = $props();
+	let { songs, artworks }: { songs: Song[] | null; artworks: Map<string, string> } = $props();
 </script>
 
 <aside class="aside-right songs-aside" aria-label="Songs von diesem Lauf">
@@ -15,7 +15,17 @@
 			<ul class="songs-list">
 				{#each songs as song, index (`${song.track_id}-${index}`)}
 					<li class="song">
-						<span class="song-art" aria-hidden="true"></span>
+						{#if artworks.get(song.track_id)}
+							<img
+								class="song-art"
+								src={artworks.get(song.track_id)}
+								alt=""
+								loading="lazy"
+								decoding="async"
+							/>
+						{:else}
+							<span class="song-art" aria-hidden="true"></span>
+						{/if}
 						<span class="song-details">
 							<span class="song-title">{song.track_name}</span>
 							<span class="song-artist">{song.artist}</span>
@@ -58,8 +68,11 @@
 	}
 
 	.song-art {
+		display: block;
 		aspect-ratio: 1;
+		width: 3rem;
 		background-color: #d9d9d9;
+		object-fit: cover;
 	}
 
 	.song-details {
