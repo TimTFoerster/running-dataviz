@@ -18,17 +18,30 @@
 		max: number;
 	}
 
+	type MetricKey = 'pace' | 'distance' | 'heartRate' | 'cadence';
+	const metricKeys: MetricKey[] = ['pace', 'distance', 'heartRate', 'cadence'];
+
+	function getHoveredMetric(target: EventTarget | null): MetricKey | null {
+		if (!(target instanceof Element)) return null;
+
+		const key = target.closest<HTMLElement>('[data-metric-key]')?.dataset.metricKey;
+		return metricKeys.find((metricKey) => metricKey === key) ?? null;
+	}
+
 	let {
 		run,
 		metricRanges,
 		metricColors,
+		previewMetric = null,
 		showDistanceBestMarker = true,
 		tileColor = 'var(--green)',
 		selected,
 		onSelect,
-		onHover
+		onHover,
+		onHoverMetric
 	}: {
 		run: RunData;
+		previewMetric?: MetricKey | null;
 		metricColors: {
 			pace: string;
 			distance: string;
@@ -46,6 +59,7 @@
 		selected: boolean;
 		onSelect: (id: string) => void;
 		onHover: (id: string | null) => void;
+		onHoverMetric: (metric: MetricKey | null) => void;
 	} = $props();
 
 	const meterHeight = (value: number, range: MetricRange, inverted = false) => {
@@ -66,6 +80,7 @@
 
 		return [
 			{
+				key: 'pace',
 				label: 'Pace',
 				value: pace,
 				accessibleValue: `${pace} min/km`,
@@ -75,6 +90,7 @@
 				color: metricColors.pace
 			},
 			{
+				key: 'distance',
 				label: 'Distanz',
 				value: summary.distance_km.toFixed(1).replace('.', ','),
 				accessibleValue: `${summary.distance_km.toFixed(1)} Kilometer`,
@@ -84,6 +100,7 @@
 				color: metricColors.distance
 			},
 			{
+				key: 'heartRate',
 				label: 'Puls',
 				value: `${Math.round(summary.avg_heart_rate)}`,
 				accessibleValue: `${Math.round(summary.avg_heart_rate)} bpm`,
@@ -93,6 +110,7 @@
 				color: metricColors.heartRate
 			},
 			{
+				key: 'cadence',
 				label: 'Kadenz',
 				value: `${Math.round(summary.avg_cadence_spm)}`,
 				accessibleValue: `${Math.round(summary.avg_cadence_spm)} Schritte pro Minute`,
@@ -111,10 +129,12 @@
 	type="button"
 	class="run-tile"
 	class:selected
+	class:metric-preview={previewMetric !== null}
 	aria-label={`${run.label ?? `Lauf ${run.id}`}${metrics.length > 0 ? `: ${metrics.map((metric) => `${metric.label} ${metric.accessibleValue}`).join(', ')}` : ''}${selected ? ', ausgewählt' : ''}`}
 	aria-pressed={selected}
 	onclick={() => onSelect(run.id)}
 	onpointerenter={() => onHover(run.id)}
+	onpointermove={(event) => onHoverMetric(getHoveredMetric(event.target))}
 	onpointerleave={() => onHover(null)}
 	onfocus={() => onHover(run.id)}
 	onblur={() => onHover(null)}
@@ -134,6 +154,8 @@
 				{#each metrics as metric (metric.label)}
 					<div
 						class="metric"
+						class:previewed={previewMetric === metric.key}
+						data-metric-key={metric.key}
 						title={`${metric.label}: ${metric.accessibleValue}${metric.isBest ? ' (bester Wert dieser Kategorie)' : ''}`}
 					>
 						<span
@@ -224,8 +246,29 @@
 
 	.run-tile:hover .overlay,
 	.run-tile:focus-visible .overlay,
-	.run-tile.selected .overlay {
+	.run-tile.selected .overlay,
+	.run-tile.metric-preview .overlay {
 		opacity: 1;
+	}
+
+	.run-tile.metric-preview .metric:not(.previewed) {
+		visibility: hidden;
+	}
+
+	.run-tile:not(:hover):not(:focus-visible):not(.selected) .metric:not(.previewed) {
+		visibility: hidden;
+	}
+
+	.run-tile.metric-preview .previewed .meter::before {
+		animation: meter-rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+	}
+
+	.run-tile.metric-preview .previewed .metric-value-group {
+		animation: metric-value-rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+	}
+
+	.run-tile.metric-preview .previewed .metric-icon {
+		animation: metric-icon-fade-in 0.2s ease 75ms both;
 	}
 
 	.best-metrics {
@@ -240,7 +283,8 @@
 	}
 
 	.run-tile:hover .best-metrics,
-	.run-tile:focus-visible .best-metrics {
+	.run-tile:focus-visible .best-metrics,
+	.run-tile.metric-preview .best-metrics {
 		display: none;
 	}
 
@@ -287,6 +331,12 @@
 		height: var(--meter-height);
 		padding: 0.25rem 0.1rem;
 		text-align: center;
+	}
+
+	.run-tile:hover .meter,
+	.run-tile:focus-visible .meter,
+	.run-tile.selected .meter {
+		pointer-events: auto;
 	}
 
 	.meter::before {
@@ -411,14 +461,16 @@
 	@media (prefers-reduced-motion: reduce) {
 		.run-tile:hover .meter::before,
 		.run-tile:focus-visible .meter::before,
-		.run-tile.selected .meter::before {
+		.run-tile.selected .meter::before,
+		.run-tile.metric-preview .previewed .meter::before {
 			animation: none;
 			transform: scaleY(1);
 		}
 
 		.run-tile:hover .metric-value-group,
 		.run-tile:focus-visible .metric-value-group,
-		.run-tile.selected .metric-value-group {
+		.run-tile.selected .metric-value-group,
+		.run-tile.metric-preview .previewed .metric-value-group {
 			animation: none;
 			top: 0.25rem;
 		}

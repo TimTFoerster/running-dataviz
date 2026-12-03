@@ -24,6 +24,8 @@
 		analysis?: RunAnalysis;
 	}
 
+	type MetricKey = 'pace' | 'distance' | 'heartRate' | 'cadence';
+
 	const analysisByRunId = new Map(
 		(runsAnalysis as RunAnalysis[]).map((analysis) => [analysis.run_id, analysis])
 	);
@@ -50,6 +52,15 @@
 		showDistanceBestMarker?: boolean;
 		runs?: RunData[];
 	} = $props();
+
+	let hoveredRunId = $state<string | null>(null);
+	let hoveredMetric = $state<MetricKey | null>(null);
+
+	function handleHoverRun(id: string | null) {
+		hoveredRunId = id;
+		if (!id) hoveredMetric = null;
+		onHoverRun(id);
+	}
 
 	const metricRange = (key: keyof RunMetrics) => {
 		const values = runs.flatMap((run) => (run.analysis ? [run.analysis.summary[key]] : []));
@@ -87,7 +98,9 @@
 			{showDistanceBestMarker}
 			selected={selectedRunId === run.id}
 			onSelect={onSelectRun}
-			onHover={onHoverRun}
+			onHover={handleHoverRun}
+			onHoverMetric={(metric: MetricKey | null) => (hoveredMetric = metric)}
+			previewMetric={hoveredRunId !== run.id ? hoveredMetric : null}
 		/>
 	{/each}
 </section>
