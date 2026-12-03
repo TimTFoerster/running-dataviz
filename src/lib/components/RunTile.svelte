@@ -159,6 +159,15 @@
 		color: var(--light);
 	}
 
+	.track :global(.route-svg .overlap-layer) {
+		mix-blend-mode: normal;
+	}
+
+	.track :global(.route-svg .pace-segment) {
+		stroke-width: 0.5rem;
+		stroke-linecap: round;
+	}
+
 	.overlay {
 		position: absolute;
 		inset: 0;

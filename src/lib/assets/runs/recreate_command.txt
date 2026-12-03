@@ -1,0 +1,8 @@
+# Generated at: 2026-12-03T12:43:45.081423+00:00
+# Exported tracks: 36
+# Working directory: /Users/tim/dev/hm/i+d3/info/info-project/fit_to_svg
+
+python3 fit_to_svg.py /Users/tim/dev/hm/i+d3/info/info-project/data/garmin/DI_CONNECT/DI-Connect-Uploaded-Files/UploadedFiles_0-_Part1 -o ./olypark-8 --cache tracks_cache.json --shared-viewport --center 48.175 11.546598 --radius-km 1.2 --stroke-width 8
+
+# Full invocation:
+fit_to_svg.py /Users/tim/dev/hm/i+d3/info/info-project/data/garmin/DI_CONNECT/DI-Connect-Uploaded-Files/UploadedFiles_0-_Part1 -o ./olypark-8 --cache tracks_cache.json --shared-viewport --center 48.175 11.546598 --radius-km 1.2 --stroke-width 8
