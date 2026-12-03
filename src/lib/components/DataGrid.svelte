@@ -13,6 +13,18 @@
 		};
 	}
 
+	const metricRange = (key: keyof RunAnalysis['summary']) => {
+		const values = (runsAnalysis as RunAnalysis[]).map((analysis) => analysis.summary[key]);
+		return { min: Math.min(...values), max: Math.max(...values) };
+	};
+
+	const metricRanges = {
+		avg_pace_min_km: metricRange('avg_pace_min_km'),
+		distance_km: metricRange('distance_km'),
+		avg_heart_rate: metricRange('avg_heart_rate'),
+		avg_cadence_spm: metricRange('avg_cadence_spm')
+	};
+
 	interface RunData {
 		id: string;
 		svg: string;
@@ -55,6 +67,7 @@
 	{#each runs as run (run.id)}
 		<RunTile
 			{run}
+			{metricRanges}
 			selected={selectedRunId === run.id}
 			onSelect={onSelectRun}
 			onHover={onHoverRun}

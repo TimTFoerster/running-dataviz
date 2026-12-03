@@ -12,17 +12,35 @@
 		};
 	}
 
+	interface MetricRange {
+		min: number;
+		max: number;
+	}
+
 	let {
 		run,
+		metricRanges,
 		selected,
 		onSelect,
 		onHover
 	}: {
 		run: RunData;
+		metricRanges: {
+			avg_pace_min_km: MetricRange;
+			distance_km: MetricRange;
+			avg_heart_rate: MetricRange;
+			avg_cadence_spm: MetricRange;
+		};
 		selected: boolean;
 		onSelect: (id: string) => void;
 		onHover: (id: string | null) => void;
 	} = $props();
+
+	const meterHeight = (value: number, range: MetricRange, inverted = false) => {
+		const normalized = range.max === range.min ? 1 : (value - range.min) / (range.max - range.min);
+		const relativeHeight = inverted ? 1 - normalized : normalized;
+		return 20 + Math.max(0, Math.min(1, relativeHeight)) * 80;
+	};
 
 	const metrics = $derived.by(() => {
 		if (!run.analysis) return [];
@@ -37,7 +55,7 @@
 				value: pace,
 				accessibleValue: `${pace} min/km`,
 				icon: 'speed',
-				height: Math.max(0, Math.min(100, ((12 - summary.avg_pace_min_km) / 8) * 100)),
+				height: meterHeight(summary.avg_pace_min_km, metricRanges.avg_pace_min_km, true),
 				color: 'var(--orange)'
 			},
 			{
@@ -45,7 +63,7 @@
 				value: summary.distance_km.toFixed(1).replace('.', ','),
 				accessibleValue: `${summary.distance_km.toFixed(1)} Kilometer`,
 				icon: 'route',
-				height: Math.max(0, Math.min(100, (summary.distance_km / 10) * 100)),
+				height: meterHeight(summary.distance_km, metricRanges.distance_km),
 				color: 'var(--yellow)'
 			},
 			{
@@ -53,7 +71,7 @@
 				value: `${Math.round(summary.avg_heart_rate)}`,
 				accessibleValue: `${Math.round(summary.avg_heart_rate)} bpm`,
 				icon: 'ecg_heart',
-				height: Math.max(0, Math.min(100, (summary.avg_heart_rate / 200) * 100)),
+				height: meterHeight(summary.avg_heart_rate, metricRanges.avg_heart_rate),
 				color: 'var(--dark-green)'
 			},
 			{
@@ -61,7 +79,7 @@
 				value: `${Math.round(summary.avg_cadence_spm)}`,
 				accessibleValue: `${Math.round(summary.avg_cadence_spm)} Schritte pro Minute`,
 				icon: 'steps',
-				height: Math.max(0, Math.min(100, (summary.avg_cadence_spm / 200) * 100)),
+				height: meterHeight(summary.avg_cadence_spm, metricRanges.avg_cadence_spm),
 				color: 'var(--violet)'
 			}
 		];
@@ -180,22 +198,67 @@
 		left: 0;
 		flex-direction: column;
 		justify-content: space-between;
-		height: max(var(--meter-height), 2.5rem);
-		max-height: 100%;
+		height: var(--meter-height);
 		padding: 0.25rem 0.1rem;
-		background: var(--metric-color);
 		text-align: center;
 	}
 
+	.meter::before {
+		position: absolute;
+		z-index: 0;
+		inset: 0;
+		background: var(--metric-color);
+		content: '';
+		transform: scaleY(0);
+		transform-origin: bottom;
+	}
+
+	.run-tile:hover .meter::before,
+	.run-tile:focus-visible .meter::before,
+	.run-tile.selected .meter::before {
+		animation: meter-rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+	}
+
+	.metric:nth-child(2) .meter::before {
+		animation-delay: 50ms;
+	}
+
+	.metric:nth-child(3) .meter::before {
+		animation-delay: 100ms;
+	}
+
+	.metric:nth-child(4) .meter::before {
+		animation-delay: 150ms;
+	}
+
 	.metric-value {
+		position: relative;
+		z-index: 1;
 		font-size: clamp(0.6rem, 1rem, 1rem);
 		line-height: 1.1;
 		overflow-wrap: anywhere;
 	}
 
 	.metric-icon {
+		position: relative;
+		z-index: 1;
 		font-size: 1.1rem;
 		line-height: 1;
 		font-variation-settings: 'FILL' 1;
+	}
+
+	@keyframes meter-rise {
+		to {
+			transform: scaleY(1);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.run-tile:hover .meter::before,
+		.run-tile:focus-visible .meter::before,
+		.run-tile.selected .meter::before {
+			animation: none;
+			transform: scaleY(1);
+		}
 	}
 </style>
