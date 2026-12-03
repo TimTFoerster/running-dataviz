@@ -15,6 +15,7 @@
 	interface RunAnalysis {
 		run_id: string;
 		summary: RunMetrics;
+		songs_played?: unknown[];
 	}
 
 	interface RunData {
@@ -22,6 +23,7 @@
 		label?: string;
 		svg: string;
 		analysis?: RunAnalysis;
+		hasSongs: boolean;
 	}
 
 	type MetricKey = 'pace' | 'distance' | 'heartRate' | 'cadence';
@@ -32,7 +34,8 @@
 	const defaultRuns: RunData[] = runTracks.map(({ id, svg }) => ({
 		id,
 		svg,
-		analysis: analysisByRunId.get(id)
+		analysis: analysisByRunId.get(id),
+		hasSongs: Boolean(analysisByRunId.get(id)?.songs_played?.length)
 	}));
 
 	let {

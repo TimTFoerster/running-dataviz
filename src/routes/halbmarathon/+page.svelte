@@ -27,6 +27,7 @@
 		return {
 			...track,
 			label: `Halbmarathon, Runde ${lapNumber}`,
+			hasSongs: lap.songs_in_lap.length > 0,
 			analysis: {
 				run_id: track.id,
 				summary: {

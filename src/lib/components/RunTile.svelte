@@ -3,6 +3,7 @@
 		id: string;
 		label?: string;
 		svg: string;
+		hasSongs: boolean;
 		analysis?: {
 			summary: {
 				avg_pace_min_km: number;
@@ -179,15 +180,22 @@
 		{/if}
 	</div>
 
-	{#if !selected && bestMetrics.length > 0}
-		<div class="best-metrics" aria-hidden="true">
-			{#each bestMetrics as metric (metric.label)}
-				<span class="best-metric" style:--best-metric-color={metric.color}>
-					<span class="material-symbols-outlined" aria-hidden="true">{metric.icon}</span>
-					<span class="material-symbols-outlined best-icon" aria-hidden="true">star</span>
-				</span>
-			{/each}
-		</div>
+	{#if !selected}
+		{#if bestMetrics.length > 0}
+			<div class="best-metrics" aria-hidden="true">
+				{#each bestMetrics as metric (metric.label)}
+					<span class="best-metric" style:--best-metric-color={metric.color}>
+						<span class="material-symbols-outlined" aria-hidden="true">{metric.icon}</span>
+						<span class="material-symbols-outlined best-icon" aria-hidden="true">star</span>
+					</span>
+				{/each}
+			</div>
+		{/if}
+		{#if run.hasSongs}
+			<div class="songs-badge" aria-hidden="true">
+				<span class="material-symbols-outlined">headphones</span>
+			</div>
+		{/if}
 	{/if}
 </button>
 
@@ -291,8 +299,32 @@
 
 	.run-tile:hover .best-metrics,
 	.run-tile:focus-visible .best-metrics,
-	.run-tile.metric-preview .best-metrics {
+	.run-tile.metric-preview .best-metrics,
+	.run-tile:hover .songs-badge,
+	.run-tile:focus-visible .songs-badge,
+	.run-tile.metric-preview .songs-badge {
 		display: none;
+	}
+
+	.songs-badge {
+		position: absolute;
+		z-index: 1;
+		top: 0.35rem;
+		right: 0.35rem;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: 0.15rem 0.25rem;
+		background: var(--silver);
+		color: var(--dark);
+		font-size: 0.9rem;
+		line-height: 1;
+		pointer-events: none;
+	}
+
+	.songs-badge .material-symbols-outlined {
+		font-size: 1rem;
+		font-variation-settings: 'FILL' 1;
 	}
 
 	.best-metric {
