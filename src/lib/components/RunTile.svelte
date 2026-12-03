@@ -1,6 +1,7 @@
 <script lang="ts">
 	interface RunData {
 		id: string;
+		label?: string;
 		svg: string;
 		analysis?: {
 			summary: {
@@ -20,11 +21,13 @@
 	let {
 		run,
 		metricRanges,
+		tileColor = 'var(--green)',
 		selected,
 		onSelect,
 		onHover
 	}: {
 		run: RunData;
+		tileColor?: string;
 		metricRanges: {
 			avg_pace_min_km: MetricRange;
 			distance_km: MetricRange;
@@ -90,13 +93,14 @@
 	type="button"
 	class="run-tile"
 	class:selected
-	aria-label={`Lauf ${run.id}${metrics.length > 0 ? `: ${metrics.map((metric) => `${metric.label} ${metric.accessibleValue}`).join(', ')}` : ''}${selected ? ', ausgewählt' : ''}`}
+	aria-label={`${run.label ?? `Lauf ${run.id}`}${metrics.length > 0 ? `: ${metrics.map((metric) => `${metric.label} ${metric.accessibleValue}`).join(', ')}` : ''}${selected ? ', ausgewählt' : ''}`}
 	aria-pressed={selected}
 	onclick={() => onSelect(run.id)}
 	onpointerenter={() => onHover(run.id)}
 	onpointerleave={() => onHover(null)}
 	onfocus={() => onHover(run.id)}
 	onblur={() => onHover(null)}
+	style:--tile-color={tileColor}
 >
 	<div class="track">
 		{@html run.svg}
@@ -135,7 +139,7 @@
 		width: 100%;
 		padding: 0;
 		border: 0;
-		background-color: var(--green);
+		background-color: var(--tile-color);
 		overflow: hidden;
 		cursor: pointer;
 		font: inherit;

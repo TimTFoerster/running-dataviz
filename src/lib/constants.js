@@ -1,35 +1,34 @@
-export const COLORS = {
-    violet: '#5581C3',
-    blue: '#00BEE1',
-    green: '#8CC53E',
-    darkGreen: '#00B16A',
-    yellow: '#FFD300',
-    orange: '#F89E1D',
-    silver: '#B1B2B4',
-    light: '#FEFEFE',
-    dark: '#000000'
-};
-
-export const COLOR_STYLES = {
-    violet: 'violet',
-    blue: 'blue',
-    green: 'green',
-    darkGreen: 'darkGreen',
-    yellow: 'yellow',
-    orange: 'orange',
-    silver:'silver',
-    light: 'light',
-    dark: 'dark'
-};
-
 export const COLOR_VARS = {
-    blue: 'var(--blue)',
-    violet: 'var(--violet)',
-    green: 'var(--green)',
-    darkGreen: 'var(--darkGreen)',
-    yellow: 'var(--yellow)',
-    orange: 'var(--orange)',
-    silver:'var(--silver)',
-    light: 'var(--light)',
-    dark: 'var(--dark)'
-}
+	blue: 'var(--blue)',
+	violet: 'var(--violet)',
+	green: 'var(--green)',
+	darkGreen: 'var(--dark-green)',
+	yellow: 'var(--yellow)',
+	orange: 'var(--orange)',
+	silver: 'var(--silver)',
+	light: 'var(--light)',
+	dark: 'var(--dark)'
+};
+
+export const PAGE_COLORS = {
+	olympiapark: {
+		primary: COLOR_VARS.blue,
+		secondary: COLOR_VARS.green
+	},
+	urlaub: {
+		primary: COLOR_VARS.darkGreen,
+		secondary: COLOR_VARS.blue
+	},
+	halbmarathon: {
+		primary: COLOR_VARS.green,
+		secondary: COLOR_VARS.orange
+	},
+	projekt: {
+		primary: COLOR_VARS.yellow,
+		secondary: COLOR_VARS.yellow
+	},
+	kontakt: {
+		primary: COLOR_VARS.orange,
+		secondary: COLOR_VARS.orange
+	}
+};

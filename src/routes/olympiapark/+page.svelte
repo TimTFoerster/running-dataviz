@@ -1,7 +1,7 @@
 <script>
 	import Header from '#lib/components/Header.svelte';
 	import DataHeader from '#lib/components/DataHeader.svelte';
-	import { COLOR_VARS } from '#lib/constants.js';
+	import { PAGE_COLORS } from '#lib/constants.js';
 	import DataGrid from '#lib/components/DataGrid.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import SongsList from '#lib/components/SongsList.svelte';
@@ -12,6 +12,7 @@
 		'Alle Läufe, die ich im und um den Olympia-park gemacht habe.',
 		'Bewege die Maus über einen Lauf, um Infos anzuzeigen.'
 	];
+	const colors = PAGE_COLORS.olympiapark;
 
 	let selectedRunId = $state(null);
 	let hoveredRunId = $state(null);
@@ -35,15 +36,21 @@
 	<Header />
 </header>
 
-<main>
+<main style:--page-primary={colors.primary}>
 	<DataHeader
 		title="Meine kleine Olympiade"
 		{subtitles}
-		color={COLOR_VARS.blue}
+		color={colors.primary}
 		tracks={runTracks}
 		{activeRunId}
 	/>
-	<DataGrid {selectedRunId} onSelectRun={toggleSelectedRun} onHoverRun={setHoveredRun} />
+	<DataGrid
+		{selectedRunId}
+		onSelectRun={toggleSelectedRun}
+		onHoverRun={setHoveredRun}
+		color={colors.primary}
+		tileColor={colors.secondary}
+	/>
 </main>
 
 <Footer />
@@ -52,6 +59,6 @@
 
 <style>
 	main {
-		background-color: var(--blue);
+		background-color: var(--page-primary);
 	}
 </style>

@@ -1,5 +1,5 @@
 <script>
-	let { title, subtitles, color, tracks, activeRunId } = $props();
+	let { title, subtitles, color, tracks, activeRunId, trackOpacity = 0.14 } = $props();
 
 	const mapAspectRatio = $derived.by(() => {
 		const viewBox = tracks[0]?.svg.match(/viewBox=["']([^"']+)["']/)?.[1];
@@ -13,7 +13,12 @@
 	});
 </script>
 
-<div class="container" style:--bg-color={color} style:--map-aspect-ratio={mapAspectRatio}>
+<div
+	class="container"
+	style:--bg-color={color}
+	style:--map-aspect-ratio={mapAspectRatio}
+	style:--track-opacity={trackOpacity}
+>
 	<div class="title-subtitle">
 		<h1 class="title">{title}</h1>
 		<div class="subtitles">
@@ -90,7 +95,7 @@
 	.route-layer {
 		position: absolute;
 		inset: 0;
-		opacity: 0.14;
+		opacity: var(--track-opacity, 0.14);
 		mix-blend-mode: screen;
 		pointer-events: none;
 	}

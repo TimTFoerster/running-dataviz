@@ -1,13 +1,13 @@
 <script>
-	import { COLOR_VARS } from '#lib/constants.js';
+	import { PAGE_COLORS, COLOR_VARS } from '#lib/constants.js';
 	import NavButton from './NavButton.svelte';
 	import logo from '#lib/assets/logo.svg';
 	const navItems = [
-		{ id: 'olympiapark', label: 'Training im Olympiapark', color: COLOR_VARS.blue },
-		{ id: 'urlaub', label: 'Training im Urlaub', color: COLOR_VARS.green },
-		{ id: 'halbmarathon', label: 'Halbmarathon', color: COLOR_VARS.yellow },
-		{ id: 'projekt', label: 'Über das Projekt', color: COLOR_VARS.orange },
-		{ id: 'kontakt', label: 'Kontakt', color: COLOR_VARS.silver }
+		{ id: 'olympiapark', label: 'Training im Olympiapark' },
+		{ id: 'urlaub', label: 'Training im Urlaub' },
+		{ id: 'halbmarathon', label: 'Halbmarathon' },
+		{ id: 'projekt', label: 'Über das Projekt' },
+		{ id: 'kontakt', label: 'Kontakt' }
 	];
 	let { navCount = navItems.length + 1 } = $props();
 </script>
@@ -17,7 +17,7 @@
 		<img class="logo" src={logo} alt="logo" />
 	</div>
 	{#each navItems as item (item.id)}
-		<NavButton href={item.id} label={item.label} color={item.color} />
+		<NavButton href={`/${item.id}`} label={item.label} color={PAGE_COLORS[item.id].primary} />
 	{/each}
 </nav>
 

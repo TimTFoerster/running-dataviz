@@ -1,0 +1,91 @@
+<script lang="ts">
+	import Header from '#lib/components/Header.svelte';
+	import DataHeader from '#lib/components/DataHeader.svelte';
+	import { PAGE_COLORS } from '#lib/constants.js';
+	import DataGrid from '#lib/components/DataGrid.svelte';
+	import Footer from '#lib/components/Footer.svelte';
+	import SongsList from '#lib/components/SongsList.svelte';
+	import runsAnalysis from '#lib/assets/data/runs_analysis.json';
+	import { halfMarathonTracks } from '#lib/runTracks.ts';
+
+	const runId = '456577483505';
+	const colors = PAGE_COLORS.halbmarathon;
+	const runAnalysis = runsAnalysis.find((run) => run.run_id === runId);
+
+	if (!runAnalysis) {
+		throw new Error(`Missing analysis data for half-marathon run ${runId}`);
+	}
+
+	const halfMarathonRuns = halfMarathonTracks.map((track) => {
+		const lapNumber = Number(track.id.match(/\d+$/)?.[0]);
+		const lap = runAnalysis.laps.find((item) => item.lap === lapNumber);
+
+		if (!lapNumber || !lap) {
+			throw new Error(`Missing analysis data for ${track.id}`);
+		}
+
+		return {
+			...track,
+			label: `Halbmarathon, Runde ${lapNumber}`,
+			analysis: {
+				run_id: track.id,
+				summary: {
+					avg_pace_min_km: lap.avg_pace_min_km,
+					distance_km: lap.distance_km,
+					avg_heart_rate: lap.avg_heart_rate,
+					avg_cadence_spm: lap.avg_cadence_spm
+				}
+			}
+		};
+	});
+
+	const artworks = new Map(
+		runsAnalysis.flatMap((run) => run.songs_played.map((song) => [song.track_id, song.cover_url]))
+	);
+
+	let selectedLapId = $state<string | null>(null);
+	let hoveredLapId = $state<string | null>(null);
+	const activeLapId = $derived(hoveredLapId ?? selectedLapId);
+
+	const subtitles = [
+		`Ein Halbmarathon in ${runAnalysis.laps.length} Runden.`,
+		'Bewege die Maus über eine Runde, um ihre Werte anzuzeigen.'
+	];
+
+	function toggleSelectedLap(lapId: string) {
+		selectedLapId = selectedLapId === lapId ? null : lapId;
+	}
+</script>
+
+<header>
+	<Header />
+</header>
+
+<main style:--page-primary={colors.primary}>
+	<DataHeader
+		title="Halbmarathon"
+		{subtitles}
+		color={colors.primary}
+		tracks={halfMarathonTracks}
+		activeRunId={activeLapId}
+		trackOpacity={1}
+	/>
+	<DataGrid
+		selectedRunId={selectedLapId}
+		onSelectRun={toggleSelectedLap}
+		onHoverRun={(id) => (hoveredLapId = id)}
+		runs={halfMarathonRuns}
+		color={colors.primary}
+		tileColor={colors.secondary}
+	/>
+</main>
+
+<Footer />
+
+<SongsList songs={activeLapId ? runAnalysis.songs_played : null} {artworks} />
+
+<style>
+	main {
+		background-color: var(--page-primary);
+	}
+</style>

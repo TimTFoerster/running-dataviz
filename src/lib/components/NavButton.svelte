@@ -36,15 +36,19 @@
         align-items: end;
         padding: 8px;
 
-        border-bottom: 0px solid var(--light);
-        transition: border-bottom-width 150ms;
+        border-top: 0px solid var(--light);
+        transition: border-top-width 150ms;
     }
     
     .nav-btn:hover {
-        border-bottom-width: 8px;
+        border-top-width: 12px;
     }
 
+    /* .nav-btn.active:hover {
+        border-top-width: 12px;
+    } */
+
     .active {
-        border-bottom: 2px solid var(--light);
+        border-top-width: 12px;
     }
 </style>
