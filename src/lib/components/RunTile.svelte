@@ -45,6 +45,9 @@
 		return 20 + Math.max(0, Math.min(1, relativeHeight)) * 80;
 	};
 
+	const isBest = (value: number, range: MetricRange, inverted = false) =>
+		value === (inverted ? range.min : range.max);
+
 	const metrics = $derived.by(() => {
 		if (!run.analysis) return [];
 
@@ -59,6 +62,7 @@
 				accessibleValue: `${pace} min/km`,
 				icon: 'speed',
 				height: meterHeight(summary.avg_pace_min_km, metricRanges.avg_pace_min_km, true),
+				isBest: isBest(summary.avg_pace_min_km, metricRanges.avg_pace_min_km, true),
 				color: 'var(--orange)'
 			},
 			{
@@ -67,6 +71,7 @@
 				accessibleValue: `${summary.distance_km.toFixed(1)} Kilometer`,
 				icon: 'route',
 				height: meterHeight(summary.distance_km, metricRanges.distance_km),
+				isBest: isBest(summary.distance_km, metricRanges.distance_km),
 				color: 'var(--yellow)'
 			},
 			{
@@ -75,6 +80,7 @@
 				accessibleValue: `${Math.round(summary.avg_heart_rate)} bpm`,
 				icon: 'ecg_heart',
 				height: meterHeight(summary.avg_heart_rate, metricRanges.avg_heart_rate),
+				isBest: isBest(summary.avg_heart_rate, metricRanges.avg_heart_rate),
 				color: 'var(--dark-green)'
 			},
 			{
@@ -83,10 +89,13 @@
 				accessibleValue: `${Math.round(summary.avg_cadence_spm)} Schritte pro Minute`,
 				icon: 'steps',
 				height: meterHeight(summary.avg_cadence_spm, metricRanges.avg_cadence_spm),
+				isBest: isBest(summary.avg_cadence_spm, metricRanges.avg_cadence_spm),
 				color: 'var(--violet)'
 			}
 		];
 	});
+
+	const bestMetrics = $derived(metrics.filter((metric) => metric.isBest));
 </script>
 
 <button
@@ -114,13 +123,21 @@
 				aria-label={`Durchschnittswerte: ${metrics.map((metric) => `${metric.label} ${metric.accessibleValue}`).join(', ')}`}
 			>
 				{#each metrics as metric (metric.label)}
-					<div class="metric" title={`${metric.label}: ${metric.accessibleValue}`}>
+					<div
+						class="metric"
+						title={`${metric.label}: ${metric.accessibleValue}${metric.isBest ? ' (bester Wert dieser Kategorie)' : ''}`}
+					>
 						<span
 							class="meter"
 							style:--meter-height={`${metric.height}%`}
 							style:--metric-color={metric.color}
 						>
-							<span class="metric-value">{metric.value}</span>
+							<span class="metric-value-group">
+								<span class="metric-value">{metric.value}</span>
+								{#if metric.isBest}
+									<span class="material-symbols-outlined best-icon" aria-hidden="true"> star </span>
+								{/if}
+							</span>
 							<span class="material-symbols-outlined metric-icon" aria-hidden="true">
 								{metric.icon}
 							</span>
@@ -130,6 +147,17 @@
 			</div>
 		{/if}
 	</div>
+
+	{#if !selected && bestMetrics.length > 0}
+		<div class="best-metrics" aria-hidden="true">
+			{#each bestMetrics as metric (metric.label)}
+				<span class="best-metric" style:--best-metric-color={metric.color}>
+					<span class="material-symbols-outlined" aria-hidden="true">{metric.icon}</span>
+					<span class="material-symbols-outlined best-icon" aria-hidden="true">star</span>
+				</span>
+			{/each}
+		</div>
+	{/if}
 </button>
 
 <style>
@@ -191,6 +219,42 @@
 		opacity: 1;
 	}
 
+	.best-metrics {
+		position: absolute;
+		z-index: 1;
+		top: 0.35rem;
+		left: 0.35rem;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.2rem;
+		pointer-events: none;
+	}
+
+	.run-tile:hover .best-metrics,
+	.run-tile:focus-visible .best-metrics {
+		display: none;
+	}
+
+	.best-metric {
+		display: flex;
+		align-items: center;
+		gap: 0.1rem;
+		padding: 0.15rem 0.25rem;
+		background: var(--best-metric-color);
+		color: var(--dark);
+		font-size: 0.9rem;
+		line-height: 1;
+	}
+
+	.best-metric .material-symbols-outlined {
+		font-size: 1rem;
+		font-variation-settings: 'FILL' 1;
+	}
+
+	.best-metric .best-icon {
+		font-size: 0.85rem;
+	}
+
 	.metrics {
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -244,32 +308,46 @@
 		animation-delay: 150ms;
 	}
 
-	.metric-value {
+	.metric-value-group {
 		position: absolute;
 		z-index: 1;
 		top: 0.25rem;
 		right: 0.1rem;
 		left: 0.1rem;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.05rem;
+	}
+
+	.metric-value {
 		font-size: clamp(0.6rem, 1rem, 1rem);
 		line-height: 1.1;
 		overflow-wrap: anywhere;
 	}
 
-	.run-tile:hover .metric-value,
-	.run-tile:focus-visible .metric-value,
-	.run-tile.selected .metric-value {
+	.best-icon {
+		color: var(--dark);
+		font-size: 0.8rem;
+		font-variation-settings: 'FILL' 1;
+		line-height: 1;
+	}
+
+	.run-tile:hover .metric-value-group,
+	.run-tile:focus-visible .metric-value-group,
+	.run-tile.selected .metric-value-group {
 		animation: metric-value-rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 	}
 
-	.metric:nth-child(2) .metric-value {
+	.metric:nth-child(2) .metric-value-group {
 		animation-delay: 50ms;
 	}
 
-	.metric:nth-child(3) .metric-value {
+	.metric:nth-child(3) .metric-value-group {
 		animation-delay: 100ms;
 	}
 
-	.metric:nth-child(4) .metric-value {
+	.metric:nth-child(4) .metric-value-group {
 		animation-delay: 150ms;
 	}
 
@@ -329,9 +407,9 @@
 			transform: scaleY(1);
 		}
 
-		.run-tile:hover .metric-value,
-		.run-tile:focus-visible .metric-value,
-		.run-tile.selected .metric-value {
+		.run-tile:hover .metric-value-group,
+		.run-tile:focus-visible .metric-value-group,
+		.run-tile.selected .metric-value-group {
 			animation: none;
 			top: 0.25rem;
 		}
