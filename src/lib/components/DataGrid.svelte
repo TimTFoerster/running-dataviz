@@ -2,6 +2,7 @@
 <script lang="ts">
 	import RunTile from './RunTile.svelte';
 	import runsAnalysis from '#lib/assets/data/runs_analysis.json';
+	import { runTracks } from '#lib/runTracks';
 
 	interface RunAnalysis {
 		run_id: string;
@@ -45,22 +46,11 @@
 		(runsAnalysis as RunAnalysis[]).map((analysis) => [analysis.run_id, analysis])
 	);
 
-	const svgModules = import.meta.glob('#lib/assets/runs/*.svg', {
-		eager: true,
-		query: '?raw',
-		import: 'default'
-	}) as Record<string, string>;
-
-	const runs: RunData[] = Object.entries(svgModules)
-		.sort(([pathA], [pathB]) => pathA.localeCompare(pathB))
-		.map(([path, svg]) => {
-			const id = path.split('/').pop()?.replace('.svg', '') ?? '';
-			return {
-				id,
-				svg,
-				analysis: analysisByRunId.get(id)
-			};
-		});
+	const runs: RunData[] = runTracks.map(({ id, svg }) => ({
+		id,
+		svg,
+		analysis: analysisByRunId.get(id)
+	}));
 </script>
 
 <section class="runs-grid">
@@ -85,7 +75,7 @@
 		padding: 0 var(--grid-padding-x) var(--grid-padding-y);
 		background-color: var(--blue);
 		transform: translateY(var(--scroll-compensation));
-        margin-top: 3px;
+		margin-top: 3px;
 		margin-bottom: var(--scroll-compensation);
 	}
 </style>

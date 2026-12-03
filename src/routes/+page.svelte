@@ -6,6 +6,7 @@
 	import Footer from '#lib/components/Footer.svelte';
 	import SongsList from '#lib/components/SongsList.svelte';
 	import runsAnalysis from '#lib/assets/data/runs_analysis.json';
+	import { runTracks } from '#lib/runTracks';
 
 	const subtitles = [
 		'Alle Läufe, die ich im und um den Olympia-park gemacht habe.',
@@ -35,7 +36,13 @@
 </header>
 
 <main>
-	<DataHeader title="Meine kleine Olympiade" {subtitles} color={COLOR_VARS.blue} />
+	<DataHeader
+		title="Meine kleine Olympiade"
+		{subtitles}
+		color={COLOR_VARS.blue}
+		tracks={runTracks}
+		{activeRunId}
+	/>
 	<DataGrid {selectedRunId} onSelectRun={toggleSelectedRun} onHoverRun={setHoveredRun} />
 </main>
 
