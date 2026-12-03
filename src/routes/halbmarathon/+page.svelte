@@ -46,6 +46,19 @@
 	let selectedLapId = $state<string | null>(null);
 	let hoveredLapId = $state<string | null>(null);
 	const activeLapId = $derived(hoveredLapId ?? selectedLapId);
+	const displayedSongs = $derived.by(() => {
+		if (!hoveredLapId) return runAnalysis.songs_played;
+
+		const lapNumber = Number(hoveredLapId.match(/\d+$/)?.[0]);
+		const hoveredLap = runAnalysis.laps.find((lap) => lap.lap === lapNumber);
+
+		if (!lapNumber || !hoveredLap) {
+			throw new Error(`Missing analysis data for hovered lap ${hoveredLapId}`);
+		}
+
+		const lapSongNames = new Set(hoveredLap.songs_in_lap);
+		return runAnalysis.songs_played.filter((song) => lapSongNames.has(song.track_name));
+	});
 
 	const subtitles = [
 		`Ein Halbmarathon in ${runAnalysis.laps.length} Runden.`,
@@ -83,7 +96,7 @@
 
 <Footer />
 
-<SongsList songs={activeLapId ? runAnalysis.songs_played : null} {artworks} />
+<SongsList songs={displayedSongs} {artworks} />
 
 <style>
 	main {
