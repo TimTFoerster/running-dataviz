@@ -46,6 +46,6 @@
     }
 
     .map {
-        height: calc(var(--item-size) * 2);
+        height: calc(var(--item-size) * 1.75);
     }
 </style>
