@@ -55,7 +55,11 @@
 
 <Footer />
 
-<SongsList songs={activeRun?.songs_played ?? null} {artworks} />
+<SongsList
+	songs={activeRun?.songs_played ?? null}
+	runStartTime={activeRun?.start_time ?? null}
+	{artworks}
+/>
 
 <style>
 	main {

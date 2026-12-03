@@ -5,11 +5,40 @@
 		artist: string;
 	}
 
-	let { songs, artworks }: { songs: Song[] | null; artworks: Map<string, string> } = $props();
+	let {
+		songs,
+		artworks,
+		runStartTime
+	}: {
+		songs: Song[] | null;
+		artworks: Map<string, string>;
+		runStartTime: string | null;
+	} = $props();
+
+	const runDate = $derived(
+		runStartTime
+			? new Intl.DateTimeFormat('de-DE', {
+					dateStyle: 'long',
+					timeZone: 'Europe/Berlin'
+				}).format(new Date(runStartTime))
+			: 'Laufdatum'
+	);
+	const runTime = $derived(
+		runStartTime
+			? `${new Intl.DateTimeFormat('de-DE', {
+					timeStyle: 'short',
+					timeZone: 'Europe/Berlin'
+				}).format(new Date(runStartTime))} Uhr`
+			: 'Uhrzeit'
+	);
+	const headingLabel = $derived(`${runDate}, ${runTime}`);
 </script>
 
-<aside class="aside-right songs-aside" aria-label="Songs von diesem Lauf">
-	<h2>Songs von diesem Lauf</h2>
+<aside class="aside-right songs-aside" aria-label={`Songs vom Lauf (${headingLabel})`}>
+	<h2>
+		<span class="run-date">{runDate}</span>
+		<span class="run-time">{runTime}</span>
+	</h2>
 	{#if songs}
 		{#if songs.length > 0}
 			<ul class="songs-list">
@@ -50,6 +79,15 @@
 
 	.songs-aside h2 {
 		margin-bottom: 0.75rem;
+	}
+
+	.run-date,
+	.run-time {
+		display: block;
+	}
+
+	.run-time {
+		font-size: 0.75em;
 	}
 
 	.songs-list {

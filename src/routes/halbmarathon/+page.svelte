@@ -46,6 +46,18 @@
 	let selectedLapId = $state<string | null>(null);
 	let hoveredLapId = $state<string | null>(null);
 	const activeLapId = $derived(hoveredLapId ?? selectedLapId);
+	const activeLapStartTime = $derived.by(() => {
+		if (!activeLapId) return runAnalysis.start_time;
+
+		const lapNumber = Number(activeLapId.match(/\d+$/)?.[0]);
+		const activeLap = runAnalysis.laps.find((lap) => lap.lap === lapNumber);
+
+		if (!lapNumber || !activeLap) {
+			throw new Error(`Missing analysis data for active lap ${activeLapId}`);
+		}
+
+		return activeLap.start_time;
+	});
 	const displayedSongs = $derived.by(() => {
 		if (!hoveredLapId) return runAnalysis.songs_played;
 
@@ -96,7 +108,7 @@
 
 <Footer />
 
-<SongsList songs={displayedSongs} {artworks} />
+<SongsList songs={displayedSongs} runStartTime={activeLapStartTime} {artworks} />
 
 <style>
 	main {
