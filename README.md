@@ -52,3 +52,11 @@ npm run build
 ```
 
 You can preview the production build with `npm run preview`.
+
+## Deploying to GitHub Pages
+
+The `Deploy to GitHub Pages` workflow builds and deploys the site when changes are
+pushed to `main`, or when run manually from the Actions tab. In the repository
+settings, set **Pages → Build and deployment → Source** to **GitHub Actions**.
+
+The Pages base path is derived from the repository name during the workflow build.

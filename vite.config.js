@@ -2,6 +2,12 @@ import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 
+const [owner, repository] = process.env.GITHUB_REPOSITORY?.split('/') ?? [];
+const base =
+	process.env.GITHUB_ACTIONS === 'true' && repository && repository !== `${owner}.github.io`
+		? `/${repository}`
+		: '';
+
 export default defineConfig({
 	plugins: [
 		sveltekit({
@@ -11,15 +17,14 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 			adapter: adapter({
-                pages: 'build',
+				pages: 'build',
 				assets: 'build',
-				fallback: undefined,
-				precompress: false,
-				strict: true
-            }),
-            prerender: {
-                handleHttpError: 'warn'
-            }
+				precompress: false
+			}),
+			paths: { base },
+			prerender: {
+				handleHttpError: 'warn'
+			}
 		})
 	]
 });
