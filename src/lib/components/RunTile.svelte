@@ -239,7 +239,7 @@
 		justify-content: flex-end;
 		color: var(--dark);
 		opacity: 0;
-		transition: opacity 0.15s ease;
+		transition: opacity 0.15s ease 0.6s;
 		pointer-events: none;
 		text-align: left;
 	}
@@ -249,26 +249,33 @@
 	.run-tile.selected .overlay,
 	.run-tile.metric-preview .overlay {
 		opacity: 1;
+		transition-delay: 0s;
 	}
 
 	.run-tile.metric-preview .metric:not(.previewed) {
 		visibility: hidden;
+		transition-delay: 0s;
+	}
+
+	.metric {
+		position: relative;
+		min-width: 0;
+		transition: visibility 0s linear 0.6s;
+	}
+
+	.metric.previewed {
+		transition-delay: 0s;
+	}
+
+	.run-tile:hover .metric,
+	.run-tile:focus-visible .metric,
+	.run-tile.selected .metric,
+	.run-tile.metric-preview .previewed {
+		transition-delay: 0s;
 	}
 
 	.run-tile:not(:hover):not(:focus-visible):not(.selected) .metric:not(.previewed) {
 		visibility: hidden;
-	}
-
-	.run-tile.metric-preview .previewed .meter::before {
-		animation: meter-rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-	}
-
-	.run-tile.metric-preview .previewed .metric-value-group {
-		animation: metric-value-rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-	}
-
-	.run-tile.metric-preview .previewed .metric-icon {
-		animation: metric-icon-fade-in 0.2s ease 75ms both;
 	}
 
 	.best-metrics {
@@ -315,11 +322,6 @@
 		margin-top: 0.5rem;
 	}
 
-	.metric {
-		position: relative;
-		min-width: 0;
-	}
-
 	.meter {
 		display: flex;
 		position: absolute;
@@ -347,36 +349,39 @@
 		content: '';
 		transform: scaleY(0);
 		transform-origin: bottom;
+		transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
 	}
 
 	.run-tile:hover .meter::before,
 	.run-tile:focus-visible .meter::before,
-	.run-tile.selected .meter::before {
-		animation: meter-rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+	.run-tile.selected .meter::before,
+	.run-tile.metric-preview .previewed .meter::before {
+		transform: scaleY(1);
 	}
 
 	.metric:nth-child(2) .meter::before {
-		animation-delay: 50ms;
+		transition-delay: 50ms;
 	}
 
 	.metric:nth-child(3) .meter::before {
-		animation-delay: 100ms;
+		transition-delay: 100ms;
 	}
 
 	.metric:nth-child(4) .meter::before {
-		animation-delay: 150ms;
+		transition-delay: 150ms;
 	}
 
 	.metric-value-group {
 		position: absolute;
 		z-index: 1;
-		top: 0.25rem;
+		top: 100%;
 		right: 0.1rem;
 		left: 0.1rem;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		gap: 0.05rem;
+		transition: top 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
 	}
 
 	.metric-value {
@@ -394,20 +399,21 @@
 
 	.run-tile:hover .metric-value-group,
 	.run-tile:focus-visible .metric-value-group,
-	.run-tile.selected .metric-value-group {
-		animation: metric-value-rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+	.run-tile.selected .metric-value-group,
+	.run-tile.metric-preview .previewed .metric-value-group {
+		top: 0.25rem;
 	}
 
 	.metric:nth-child(2) .metric-value-group {
-		animation-delay: 50ms;
+		transition-delay: 50ms;
 	}
 
 	.metric:nth-child(3) .metric-value-group {
-		animation-delay: 100ms;
+		transition-delay: 100ms;
 	}
 
 	.metric:nth-child(4) .metric-value-group {
-		animation-delay: 150ms;
+		transition-delay: 150ms;
 	}
 
 	.metric-icon {
@@ -417,53 +423,42 @@
 		line-height: 1;
 		font-variation-settings: 'FILL' 1;
 		opacity: 0;
+		transition: opacity 0.2s ease;
 	}
 
 	.run-tile:hover .metric-icon,
 	.run-tile:focus-visible .metric-icon,
-	.run-tile.selected .metric-icon {
-		animation: metric-icon-fade-in 0.2s ease 75ms both;
+	.run-tile.selected .metric-icon,
+	.run-tile.metric-preview .previewed .metric-icon {
+		opacity: 1;
+		transition-delay: 75ms;
 	}
 
 	.metric:nth-child(2) .metric-icon {
-		animation-delay: 125ms;
+		transition-delay: 125ms;
 	}
 
 	.metric:nth-child(3) .metric-icon {
-		animation-delay: 175ms;
+		transition-delay: 175ms;
 	}
 
 	.metric:nth-child(4) .metric-icon {
-		animation-delay: 225ms;
-	}
-
-	@keyframes meter-rise {
-		to {
-			transform: scaleY(1);
-		}
-	}
-
-	@keyframes metric-value-rise {
-		from {
-			top: 100%;
-		}
-		to {
-			top: 0.25rem;
-		}
-	}
-
-	@keyframes metric-icon-fade-in {
-		to {
-			opacity: 1;
-		}
+		transition-delay: 225ms;
 	}
 
 	@media (prefers-reduced-motion: reduce) {
+		.overlay,
+		.metric,
+		.meter::before,
+		.metric-value-group,
+		.metric-icon {
+			transition: none;
+		}
+
 		.run-tile:hover .meter::before,
 		.run-tile:focus-visible .meter::before,
 		.run-tile.selected .meter::before,
 		.run-tile.metric-preview .previewed .meter::before {
-			animation: none;
 			transform: scaleY(1);
 		}
 
@@ -471,7 +466,6 @@
 		.run-tile:focus-visible .metric-value-group,
 		.run-tile.selected .metric-value-group,
 		.run-tile.metric-preview .previewed .metric-value-group {
-			animation: none;
 			top: 0.25rem;
 		}
 
