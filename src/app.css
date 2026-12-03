@@ -129,22 +129,18 @@ p {
 	margin: 0;
 }
 
-/* width */
 ::-webkit-scrollbar {
   width: 1rem;
 }
 
-/* Track */
-::-webkit-scrollbar-track {
-  background: var(--violet);
-}
+/* ::-webkit-scrollbar-track {
+background: var(--page-secondary);
+} */
 
-/* Handle */
 ::-webkit-scrollbar-thumb {
-  background: var(--blue);
+    background: var(--violet);
 }
 
-/* Handle on hover */
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--blue);
+    background: var(--violet);
 }

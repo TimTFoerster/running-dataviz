@@ -34,7 +34,7 @@
 				{/each}
 			</ul>
 		{:else}
-			<p class="songs-empty">Für diesen Lauf sind keine Songs erfasst.</p>
+			<p class="songs-empty">Keine Songs erfasst.</p>
 		{/if}
 	{:else}
 		<p class="songs-empty">Fahre über einen Lauf, um die Songs zu sehen.</p>
