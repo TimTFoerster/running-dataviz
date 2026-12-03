@@ -117,8 +117,8 @@
 		gap: var(--grid-gap);
 		padding: 0 var(--grid-padding-x) var(--grid-padding-y);
 		background-color: var(--grid-color);
-		transform: translateY(var(--scroll-compensation));
+		transform: translateY(0);
 		margin-top: 3px;
-		margin-bottom: var(--scroll-compensation);
+		margin-bottom: 0;
 	}
 </style>

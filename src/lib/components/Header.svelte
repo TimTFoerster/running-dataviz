@@ -42,19 +42,6 @@
 	.logo {
 		width: 100%;
 		height: auto;
-	}
-
-	@supports (animation-timeline: scroll()) {
-		.logo {
-			animation: shrink-logo linear both;
-			animation-timeline: scroll(root block);
-			animation-range: 0 100px;
-		}
-	}
-
-	@keyframes shrink-logo {
-		to {
-			transform: scale(0.5);
-		}
+		transform: scale(0.5);
 	}
 </style>

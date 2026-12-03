@@ -31,26 +31,10 @@
 		(var(--item-size) * 4 + var(--grid-gap) * 3 + var(--grid-padding-x) * 2) / 6
 	);
 	--header-compact-height: calc(var(--header-height) / 2);
-	--header-current-height: var(--header-height);
-	--scroll-compensation: 0px;
+	--header-current-height: var(--header-compact-height);
 
 	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
-}
-
-@supports (animation-timeline: scroll()) {
-	:root {
-		animation: shrink-header linear both;
-		animation-timeline: scroll(root block);
-		animation-range: 0 100px;
-	}
-}
-
-@keyframes shrink-header {
-	to {
-		--header-current-height: var(--header-compact-height);
-		--scroll-compensation: 100px;
-	}
 }
 
 * {
@@ -130,7 +114,7 @@ p {
 }
 
 ::-webkit-scrollbar {
-  width: 1rem;
+	width: 1rem;
 }
 
 /* ::-webkit-scrollbar-track {
@@ -138,9 +122,9 @@ background: var(--page-secondary);
 } */
 
 ::-webkit-scrollbar-thumb {
-    background: var(--violet);
+	background: var(--violet);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background: var(--violet);
+	background: var(--violet);
 }

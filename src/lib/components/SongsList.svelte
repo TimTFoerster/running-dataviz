@@ -104,7 +104,8 @@
 				{/each}
 			</ul>
 		{:else}
-			<span class="material-symbols-outlined">music_off</span><p class="songs-empty">Keine Songs erfasst.</p>
+			<span class="material-symbols-outlined">music_off</span>
+			<p class="songs-empty">Keine Songs erfasst.</p>
 		{/if}
 	{:else}
 		<p class="songs-empty">Fahre über einen Lauf, um die Songs zu sehen.</p>

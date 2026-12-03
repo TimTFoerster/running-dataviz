@@ -56,7 +56,7 @@
 		padding: 8px;
 
 		border-bottom: 0px solid var(--light);
-		transition: border-bottom-width 100ms;
+		transition: border-bottom-width 100ms ease-in-out;
 	}
 
 	.nav-btn:not(.active):hover {
