@@ -143,7 +143,7 @@
 
 	.run-tile.selected {
 		outline: 3px solid var(--light);
-		outline-offset: -3px;
+		outline-offset: 0px;
 		z-index: 1;
 	}
 
@@ -197,7 +197,7 @@
 		bottom: 0;
 		left: 0;
 		flex-direction: column;
-		justify-content: space-between;
+		justify-content: end;
 		height: var(--meter-height);
 		padding: 0.25rem 0.1rem;
 		text-align: center;
@@ -232,11 +232,32 @@
 	}
 
 	.metric-value {
-		position: relative;
+		position: absolute;
 		z-index: 1;
+		top: 0.25rem;
+		right: 0.1rem;
+		left: 0.1rem;
 		font-size: clamp(0.6rem, 1rem, 1rem);
 		line-height: 1.1;
 		overflow-wrap: anywhere;
+	}
+
+	.run-tile:hover .metric-value,
+	.run-tile:focus-visible .metric-value,
+	.run-tile.selected .metric-value {
+		animation: metric-value-rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+	}
+
+	.metric:nth-child(2) .metric-value {
+		animation-delay: 50ms;
+	}
+
+	.metric:nth-child(3) .metric-value {
+		animation-delay: 100ms;
+	}
+
+	.metric:nth-child(4) .metric-value {
+		animation-delay: 150ms;
 	}
 
 	.metric-icon {
@@ -245,11 +266,45 @@
 		font-size: 1.1rem;
 		line-height: 1;
 		font-variation-settings: 'FILL' 1;
+		opacity: 0;
+	}
+
+	.run-tile:hover .metric-icon,
+	.run-tile:focus-visible .metric-icon,
+	.run-tile.selected .metric-icon {
+		animation: metric-icon-fade-in 0.2s ease 75ms both;
+	}
+
+	.metric:nth-child(2) .metric-icon {
+		animation-delay: 125ms;
+	}
+
+	.metric:nth-child(3) .metric-icon {
+		animation-delay: 175ms;
+	}
+
+	.metric:nth-child(4) .metric-icon {
+		animation-delay: 225ms;
 	}
 
 	@keyframes meter-rise {
 		to {
 			transform: scaleY(1);
+		}
+	}
+
+	@keyframes metric-value-rise {
+		from {
+			top: 100%;
+		}
+		to {
+			top: 0.25rem;
+		}
+	}
+
+	@keyframes metric-icon-fade-in {
+		to {
+			opacity: 1;
 		}
 	}
 
@@ -259,6 +314,17 @@
 		.run-tile.selected .meter::before {
 			animation: none;
 			transform: scaleY(1);
+		}
+
+		.run-tile:hover .metric-value,
+		.run-tile:focus-visible .metric-value,
+		.run-tile.selected .metric-value {
+			animation: none;
+			top: 0.25rem;
+		}
+
+		.metric-icon {
+			opacity: 1;
 		}
 	}
 </style>
