@@ -19,6 +19,14 @@
 		run_distance_m: number;
 		run_avg_heart_rate: number;
 		run_avg_cadence_spm: number;
+		run_id: string;
+		start_ts: string;
+	}
+
+	interface SongContext {
+		location: string;
+		activity: string;
+		startTime: string;
 	}
 
 	interface SongSummary {
@@ -39,6 +47,7 @@
 		runCount: number;
 		artist: string;
 		genre: string;
+		contexts: SongContext[];
 		analysis: {
 			run_id: string;
 			summary: SongSummary;
@@ -63,13 +72,14 @@
 			if (isHalfMarathon && seenInRun.has(song.track_id)) continue;
 			seenInRun.add(song.track_id);
 
+			const playedSong = { ...song, run_id: run.run_id };
 			const songData = songsById.get(song.track_id) ?? {
-				firstPlay: song,
+				firstPlay: playedSong,
 				plays: [],
 				runIds: new Set<string>()
 			};
-			songData.plays.push(song);
-			if (!song.skipped) {
+			songData.plays.push(playedSong);
+			if (!playedSong.skipped) {
 				songData.runIds.add(run.run_id);
 			}
 			songsById.set(song.track_id, songData);
@@ -96,6 +106,31 @@
 			.join(' / ');
 	}
 
+	function getSongContexts(plays: SongPlay[]): SongContext[] {
+		return plays
+			.filter((play) => !play.skipped)
+			.map((play) => {
+				const isHalfMarathon = play.run_id === '456577483505';
+				return {
+					location: isHalfMarathon ? 'Englischer Garten' : 'Olympiapark',
+					activity: isHalfMarathon ? 'Halbmarathon' : 'Training',
+					startTime: play.start_ts
+				};
+			});
+	}
+
+	function formatDateTime(value: string) {
+		const date = new Intl.DateTimeFormat('de-DE', {
+			dateStyle: 'long',
+			timeZone: 'Europe/Berlin'
+		}).format(new Date(value));
+		const time = new Intl.DateTimeFormat('de-DE', {
+			timeStyle: 'short',
+			timeZone: 'Europe/Berlin'
+		}).format(new Date(value));
+		return `${date} · ${time} Uhr`;
+	}
+
 	const songTiles: SongTile[] = [...songsById.entries()]
 		.filter(([, { plays }]) => plays.some((play) => !play.skipped))
 		.map(([id, { firstPlay, plays, runIds }]) => ({
@@ -108,6 +143,7 @@
 			runCount: runIds.size,
 			artist: firstPlay.artist,
 			genre: formatGenre(firstPlay.genre, firstPlay.subgenre),
+			contexts: getSongContexts(plays),
 			analysis: {
 				run_id: id,
 				summary: {
@@ -172,6 +208,15 @@
 			{activeSong.runCount}
 			{activeSong.runCount === 1 ? 'Lauf' : 'Läufen'}.
 		</p>
+		<h3 class="contexts-heading">Gehört bei</h3>
+		<ul class="song-contexts">
+			{#each activeSong.contexts as context, index (`${context.startTime}-${index}`)}
+				<li>
+					<span>{context.location} · {context.activity}</span>
+					<span>{formatDateTime(context.startTime)}</span>
+				</li>
+			{/each}
+		</ul>
 	{:else}
 		<h2>Musik beim Laufen</h2>
 		<p class="average-note">
@@ -197,6 +242,29 @@
 	.genre,
 	.average-note {
 		margin: 0 0 0.5rem;
+	}
+
+	.contexts-heading {
+		margin: 1.25rem 0 0.5rem;
+		font-size: 1rem;
+	}
+
+	.song-contexts {
+		display: grid;
+		gap: 0.75rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: 0.8rem;
+	}
+
+	.song-contexts li,
+	.song-contexts li span {
+		display: block;
+	}
+
+	.song-contexts li span + span {
+		margin-top: 0.15rem;
 	}
 
 	.genre,
