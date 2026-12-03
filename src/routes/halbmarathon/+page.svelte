@@ -108,7 +108,12 @@
 
 <Footer />
 
-<SongsList songs={displayedSongs} runStartTime={activeLapStartTime} {artworks} />
+<SongsList
+	songs={displayedSongs}
+	runStartTime={activeLapStartTime}
+	firstSongId={runAnalysis.songs_played[0]?.track_id ?? null}
+	{artworks}
+/>
 
 <style>
 	main {

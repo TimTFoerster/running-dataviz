@@ -1,7 +1,7 @@
 <!-- src/routes/olympiapark/+page.svelte -->
 <script lang="ts">
 	import RunTile from './RunTile.svelte';
-	import runsAnalysis from '#lib/assets/data/runs_analysis.json';
+	import runsAnalysis from '#lib/assets/data/runs_analysis_old2.json';
 	import { runTracks } from '#lib/runTracks.ts';
 	import { BASE_COLORS } from '#lib/constants.js';
 

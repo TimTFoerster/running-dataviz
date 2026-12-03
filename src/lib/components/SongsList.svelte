@@ -3,16 +3,35 @@
 		track_id: string;
 		track_name: string;
 		artist: string;
+		run_avg_pace_min_km?: number | null;
+		pace_delta_sec_km?: number | null;
 	}
+
+	const formatPace = (paceMinPerKm: number) => {
+		const totalSeconds = Math.round(paceMinPerKm * 60);
+		const minutes = Math.floor(totalSeconds / 60);
+		const seconds = String(totalSeconds % 60).padStart(2, '0');
+		return `${minutes}:${seconds}`;
+	};
+
+	const formatPaceDelta = (deltaSecondsPerKm: number) => {
+		const absoluteSeconds = Math.round(Math.abs(deltaSecondsPerKm));
+		const minutes = Math.floor(absoluteSeconds / 60);
+		const seconds = String(absoluteSeconds % 60).padStart(2, '0');
+		const sign = deltaSecondsPerKm > 0 ? '+' : deltaSecondsPerKm < 0 ? '-' : '';
+		return `${sign}${minutes}:${seconds} min/km`;
+	};
 
 	let {
 		songs,
 		artworks,
-		runStartTime
+		runStartTime,
+		firstSongId = null
 	}: {
 		songs: Song[] | null;
 		artworks: Map<string, string>;
 		runStartTime: string | null;
+		firstSongId?: string | null;
 	} = $props();
 
 	const runDate = $derived(
@@ -58,6 +77,28 @@
 						<span class="song-details">
 							<span class="song-title">{song.track_name}</span>
 							<span class="song-artist">{song.artist}</span>
+							{#if typeof song.run_avg_pace_min_km === 'number'}
+								<span class="song-pace">
+									<span>Ø {formatPace(song.run_avg_pace_min_km)} min/km</span>
+									{#if song.track_id !== firstSongId && typeof song.pace_delta_sec_km === 'number'}
+										<span
+											class="pace-delta"
+											class:pace-improved={song.pace_delta_sec_km < 0}
+											class:pace-worsened={song.pace_delta_sec_km > 0}
+											aria-label={`Pace ${song.pace_delta_sec_km < 0 ? 'verbessert um' : song.pace_delta_sec_km > 0 ? 'verschlechtert um' : 'unverändert'}, ${formatPaceDelta(song.pace_delta_sec_km)}`}
+										>
+											<span class="material-symbols-outlined" aria-hidden="true">
+												{song.pace_delta_sec_km < 0
+													? 'arrow_downward'
+													: song.pace_delta_sec_km > 0
+														? 'arrow_upward'
+														: 'remove'}
+											</span>
+											<span>{formatPaceDelta(song.pace_delta_sec_km)}</span>
+										</span>
+									{/if}
+								</span>
+							{/if}
 						</span>
 					</li>
 				{/each}
@@ -117,6 +158,33 @@
 		display: grid;
 		gap: 0.15rem;
 		min-width: 0;
+	}
+
+	.song-pace {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.1rem 0.4rem;
+		font-size: 0.75rem;
+	}
+
+	.pace-delta {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.1rem;
+	}
+
+	.pace-improved {
+		color: var(--dark-green);
+	}
+
+	.pace-worsened {
+		color: #d32f2f;
+	}
+
+	.pace-delta .material-symbols-outlined {
+		font-size: 1rem;
+		font-variation-settings: 'FILL' 1;
 	}
 
 	.song-title,
