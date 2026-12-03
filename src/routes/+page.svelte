@@ -7,6 +7,11 @@
 	import SongsList from '#lib/components/SongsList.svelte';
 	import runsAnalysis from '#lib/assets/data/runs_analysis.json';
 
+    const subtitles = [
+        "Alle Läufe, die ich im und um den Olympia-park gemacht habe.",
+        "Bewege die Maus über einen Lauf, um Infos anzuzeigen."
+    ]
+
 	let selectedRunId = $state(null);
 	let hoveredRunId = $state(null);
 	const analysisByRunId = new Map(runsAnalysis.map((run) => [run.run_id, run]));
@@ -26,15 +31,10 @@
 	<Header />
 </header>
 
-<aside class="aside-left">
-	Alle Läufe, die ich im Rahmen des Trainings im Olympiapark gemacht habe. Bewege die Maus auf einen
-	Lauf für mehr Infos.
-</aside>
-
 <main>
 	<DataHeader
 		title="Meine kleine Olympiade"
-		subtitles={['Haupttrainingsort', 'im und um den Olympiapark München']}
+		{subtitles}
 		color={COLOR_VARS.blue}
 	/>
 	<DataGrid {selectedRunId} onSelectRun={toggleSelectedRun} onHoverRun={setHoveredRun} />

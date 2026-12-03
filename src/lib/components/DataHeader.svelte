@@ -42,7 +42,7 @@
         display: grid;
         grid-template-columns: var(--item-size) var(--item-size);
         gap: var(--grid-gap);
-        align-items: end;
+        align-items: start;
     }
 
     .map {

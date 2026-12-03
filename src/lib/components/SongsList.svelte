@@ -33,7 +33,7 @@
 
 <style>
 	.songs-aside {
-		max-height: calc(100vh - var(--header-current-height) - var(--data-header-height));
+		height: calc(100dvh - var(--header-current-height));
 		min-height: 0;
 		overflow-y: auto;
 	}
