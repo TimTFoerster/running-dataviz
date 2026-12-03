@@ -42,7 +42,7 @@
 			},
 			{
 				label: 'Distanz',
-				value: `${summary.distance_km.toFixed(1).replace('.', ',')} km`,
+				value: summary.distance_km.toFixed(1).replace('.', ','),
 				accessibleValue: `${summary.distance_km.toFixed(1)} Kilometer`,
 				icon: 'route',
 				height: Math.max(0, Math.min(100, (summary.distance_km / 10) * 100)),
@@ -54,7 +54,7 @@
 				accessibleValue: `${Math.round(summary.avg_heart_rate)} bpm`,
 				icon: 'ecg_heart',
 				height: Math.max(0, Math.min(100, (summary.avg_heart_rate / 200) * 100)),
-				color: 'var(--blue)'
+				color: 'var(--dark-green)'
 			},
 			{
 				label: 'Kadenz',
@@ -85,7 +85,6 @@
 	</div>
 
 	<div class="overlay">
-		<span>{run.id}</span>
 		{#if metrics.length > 0}
 			<div
 				class="metrics"
@@ -94,16 +93,15 @@
 			>
 				{#each metrics as metric (metric.label)}
 					<div class="metric" title={`${metric.label}: ${metric.accessibleValue}`}>
-						<span class="metric-value">{metric.value}</span>
-						<span class="meter">
-							<span
-								class="meter-fill"
-								style:height={`${metric.height}%`}
-								style:--metric-color={metric.color}
-							></span>
-						</span>
-						<span class="material-symbols-outlined metric-icon" aria-hidden="true">
-							{metric.icon}
+						<span
+							class="meter"
+							style:--meter-height={`${metric.height}%`}
+							style:--metric-color={metric.color}
+						>
+							<span class="metric-value">{metric.value}</span>
+							<span class="material-symbols-outlined metric-icon" aria-hidden="true">
+								{metric.icon}
+							</span>
 						</span>
 					</div>
 				{/each}
@@ -149,9 +147,7 @@
 		display: flex;
 		flex-direction: column;
 		justify-content: flex-end;
-		padding: 0.75rem;
-		background: rgba(0, 0, 0, 0.55);
-		color: var(--light);
+		color: var(--dark);
 		opacity: 0;
 		transition: opacity 0.15s ease;
 		pointer-events: none;
@@ -167,21 +163,32 @@
 	.metrics {
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
-		gap: 0.2rem;
-		height: 5.5rem;
+		height: 100%;
 		margin-top: 0.5rem;
 	}
 
 	.metric {
-		display: grid;
-		grid-template-rows: auto minmax(0, 1fr) auto;
-		gap: 0.15rem;
+		position: relative;
 		min-width: 0;
+	}
+
+	.meter {
+		display: flex;
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		left: 0;
+		flex-direction: column;
+		justify-content: space-between;
+		height: max(var(--meter-height), 2.5rem);
+		max-height: 100%;
+		padding: 0.25rem 0.1rem;
+		background: var(--metric-color);
 		text-align: center;
 	}
 
 	.metric-value {
-		font-size: clamp(0.6rem, 0.7vw, 0.7rem);
+		font-size: clamp(0.6rem, 1rem, 1rem);
 		line-height: 1.1;
 		overflow-wrap: anywhere;
 	}
@@ -189,18 +196,6 @@
 	.metric-icon {
 		font-size: 1.1rem;
 		line-height: 1;
-	}
-
-	.meter {
-		display: flex;
-		align-items: end;
-		min-height: 0;
-		background: rgba(255, 255, 255, 0.2);
-	}
-
-	.meter-fill {
-		display: block;
-		width: 100%;
-		background: var(--metric-color);
+		font-variation-settings: 'FILL' 1;
 	}
 </style>
