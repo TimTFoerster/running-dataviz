@@ -28,11 +28,11 @@ export const PAGE_COLORS = {
 		primary: COLOR_VARS.darkGreen,
 		secondary: COLOR_VARS.orange
 	},
-	musik: {
+	insights: {
 		primary: COLOR_VARS.green,
 		secondary: COLOR_VARS.orange
 	},
-	projekt: {
+	musik: {
 		primary: COLOR_VARS.yellow,
 		secondary: COLOR_VARS.yellow
 	},

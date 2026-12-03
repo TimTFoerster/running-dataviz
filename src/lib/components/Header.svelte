@@ -5,9 +5,9 @@
 	const navItems = [
 		{ id: 'olympiapark', label: 'Training im Olympiapark' },
 		{ id: 'halbmarathon', label: 'Halbmarathon' },
+		{ id: 'insights', label: 'Erkenntnisse' },
 		{ id: 'musik', label: 'Musik' },
-		{ id: 'projekt', label: 'Über das Projekt' },
-		{ id: 'kontakt', label: 'Kontakt' }
+		{ id: 'kontakt', label: 'Kontakt & Infos' }
 	];
 	let { navCount = navItems.length + 1 } = $props();
 </script>

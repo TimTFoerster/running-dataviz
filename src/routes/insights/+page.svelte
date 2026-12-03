@@ -1,0 +1,235 @@
+<script lang="ts">
+	import Header from '#lib/components/Header.svelte';
+	import DataHeader from '#lib/components/DataHeader.svelte';
+	import { PAGE_COLORS } from '#lib/constants.js';
+	import DataGrid from '#lib/components/DataGrid.svelte';
+	import Footer from '#lib/components/Footer.svelte';
+	import runsAnalysis from '#lib/assets/data/runs_analysis.json';
+	import { runTracks } from '#lib/runTracks.ts';
+
+	interface SongPlay {
+		track_id: string;
+		track_name: string;
+		artist: string;
+		cover_url: string;
+		genre: string | null;
+		subgenre: string | null;
+		skipped: boolean;
+		run_avg_pace_min_km: number | null;
+		run_distance_m: number;
+		run_avg_heart_rate: number;
+		run_avg_cadence_spm: number;
+		pace_delta_sec_km: number | null;
+	}
+
+	interface SongSummary {
+		avg_pace_min_km: number | null;
+		distance_km: number;
+		avg_heart_rate: number;
+		avg_cadence_spm: number;
+		play_count: number;
+	}
+
+	interface SongTile {
+		id: string;
+		label: string;
+		svg: string;
+		image: string;
+		hasMusic: boolean;
+		playCount: number;
+		runCount: number;
+		artist: string;
+		genre: string;
+		avgPaceDelta: number;
+		analysis: {
+			run_id: string;
+			summary: SongSummary;
+		};
+	}
+
+	const colors = PAGE_COLORS.insights;
+	const maxRealisticPaceImprovementSecKm = 90;
+	const maxAveragePaceMinKm = 7;
+	const subtitles = [
+		'Songs, bei denen sich die Pace während der Wiedergabe verbessert hat.',
+		'Ø-Pace unter 7:00 min/km; Pace-Verbesserung bis 1:30 min/km.'
+	];
+	const songsById = new Map<
+		string,
+		{ firstPlay: SongPlay; plays: SongPlay[]; runIds: Set<string> }
+	>();
+
+	for (const run of runsAnalysis) {
+		const seenInRun = new Set<string>();
+		const isHalfMarathon = run.run_id === '456577483505';
+
+		for (const song of run.songs_played as SongPlay[]) {
+			if (isHalfMarathon && seenInRun.has(song.track_id)) continue;
+			seenInRun.add(song.track_id);
+
+			const songData = songsById.get(song.track_id) ?? {
+				firstPlay: song,
+				plays: [],
+				runIds: new Set<string>()
+			};
+			songData.plays.push(song);
+			if (!song.skipped) {
+				songData.runIds.add(run.run_id);
+			}
+			songsById.set(song.track_id, songData);
+		}
+	}
+
+	function average(plays: SongPlay[], select: (play: SongPlay) => number | null) {
+		const values = plays
+			.map(select)
+			.filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
+		return values.length > 0
+			? values.reduce((total, value) => total + value, 0) / values.length
+			: null;
+	}
+
+	function capitalizeWords(value: string) {
+		return value.replace(/\b\p{L}/gu, (letter) => letter.toLocaleUpperCase());
+	}
+
+	function formatGenre(genre: string | null, subgenre: string | null) {
+		return [genre, subgenre]
+			.filter((value): value is string => Boolean(value))
+			.map(capitalizeWords)
+			.join(' / ');
+	}
+
+	const songTiles: SongTile[] = [...songsById.entries()]
+		.map(([id, { firstPlay, plays, runIds }]) => {
+			const completedPlays = plays.filter((play) => !play.skipped);
+			const avgPaceDelta = average(completedPlays, (play) => play.pace_delta_sec_km);
+
+			return {
+				id,
+				label: firstPlay.track_name,
+				svg: '',
+				image: firstPlay.cover_url,
+				hasMusic: true,
+				playCount: completedPlays.length,
+				runCount: runIds.size,
+				artist: firstPlay.artist,
+				genre: formatGenre(firstPlay.genre, firstPlay.subgenre),
+				avgPaceDelta: avgPaceDelta ?? 0,
+				analysis: {
+					run_id: id,
+					summary: {
+						avg_pace_min_km: average(plays, (play) => play.run_avg_pace_min_km),
+						distance_km: (average(plays, (play) => play.run_distance_m) ?? 0) / 1000,
+						avg_heart_rate: average(plays, (play) => play.run_avg_heart_rate) ?? 0,
+						avg_cadence_spm: average(plays, (play) => play.run_avg_cadence_spm) ?? 0,
+						play_count: completedPlays.length
+					}
+				}
+			};
+		})
+		.filter(
+			(song) =>
+				song.playCount > 0 &&
+				song.analysis.summary.avg_pace_min_km !== null &&
+				song.analysis.summary.avg_pace_min_km < maxAveragePaceMinKm &&
+				song.avgPaceDelta < 0 &&
+				song.avgPaceDelta >= -maxRealisticPaceImprovementSecKm
+		)
+		.sort(
+			(songA, songB) =>
+				songA.avgPaceDelta - songB.avgPaceDelta || songA.label.localeCompare(songB.label)
+		);
+
+	function formatPaceDelta(deltaSecondsPerKm: number) {
+		const totalSeconds = Math.round(Math.abs(deltaSecondsPerKm));
+		const minutes = Math.floor(totalSeconds / 60);
+		const seconds = String(totalSeconds % 60).padStart(2, '0');
+		return `-${minutes}:${seconds} min/km`;
+	}
+
+	let selectedSongId = $state<string | null>(null);
+	let hoveredSongId = $state<string | null>(null);
+	const activeSongId = $derived(hoveredSongId ?? selectedSongId);
+	const activeSong = $derived(songTiles.find((song) => song.id === activeSongId));
+
+	function toggleSelectedSong(songId: string) {
+		selectedSongId = selectedSongId === songId ? null : songId;
+	}
+</script>
+
+<header>
+	<Header />
+</header>
+
+<main style:--page-primary={colors.primary}>
+	<DataHeader
+		title="Erkenntnisse"
+		{subtitles}
+		color={colors.primary}
+		tracks={runTracks}
+		trackOpacity={0.14}
+	/>
+	<DataGrid
+		runs={songTiles}
+		selectedRunId={selectedSongId}
+		onSelectRun={toggleSelectedSong}
+		onHoverRun={(id) => (hoveredSongId = id)}
+		color={colors.primary}
+		tileColor={colors.secondary}
+	/>
+</main>
+
+<aside class="aside-right insights-aside" aria-label="Pace-Differenz des Songs">
+	{#if activeSong}
+		<h2>{activeSong.label}</h2>
+		<p class="artist">{activeSong.artist}</p>
+		{#if activeSong.genre}
+			<p class="genre">{activeSong.genre}</p>
+		{/if}
+		<p class="pace-delta">{formatPaceDelta(activeSong.avgPaceDelta)}</p>
+		<p class="average-note">
+			Durchschnitt aus {activeSong.playCount}
+			{activeSong.playCount === 1 ? 'Wiedergabe' : 'Wiedergaben'} in
+			{activeSong.runCount}
+			{activeSong.runCount === 1 ? 'Lauf' : 'Läufen'}.
+		</p>
+	{:else}
+		<h2>Pace und Musik</h2>
+		<p class="average-note">Bewege die Maus über einen Song, um seine Werte zu sehen.</p>
+	{/if}
+</aside>
+
+<Footer />
+
+<style>
+	main {
+		background-color: var(--page-primary);
+	}
+
+	.insights-aside {
+		height: calc(100dvh - var(--header-current-height));
+		min-height: 0;
+		overflow-y: auto;
+	}
+
+	.artist,
+	.genre,
+	.average-note,
+	.pace-delta {
+		margin: 0 0 0.5rem;
+	}
+
+	.genre,
+	.average-note {
+		font-size: 0.8rem;
+	}
+
+	.pace-delta {
+		color: var(--dark-green);
+	}
+
+	.average-note {
+		margin-top: 1rem;
+	}
+</style>
