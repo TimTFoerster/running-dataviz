@@ -21,12 +21,21 @@
 	let {
 		run,
 		metricRanges,
+		metricColors,
+		showDistanceBestMarker = true,
 		tileColor = 'var(--green)',
 		selected,
 		onSelect,
 		onHover
 	}: {
 		run: RunData;
+		metricColors: {
+			pace: string;
+			distance: string;
+			heartRate: string;
+			cadence: string;
+		};
+		showDistanceBestMarker?: boolean;
 		tileColor?: string;
 		metricRanges: {
 			avg_pace_min_km: MetricRange;
@@ -46,7 +55,7 @@
 	};
 
 	const isBest = (value: number, range: MetricRange, inverted = false) =>
-		value === (inverted ? range.min : range.max);
+		range.min !== range.max && value === (inverted ? range.min : range.max);
 
 	const metrics = $derived.by(() => {
 		if (!run.analysis) return [];
@@ -63,7 +72,7 @@
 				icon: 'speed',
 				height: meterHeight(summary.avg_pace_min_km, metricRanges.avg_pace_min_km, true),
 				isBest: isBest(summary.avg_pace_min_km, metricRanges.avg_pace_min_km, true),
-				color: 'var(--orange)'
+				color: metricColors.pace
 			},
 			{
 				label: 'Distanz',
@@ -71,8 +80,8 @@
 				accessibleValue: `${summary.distance_km.toFixed(1)} Kilometer`,
 				icon: 'route',
 				height: meterHeight(summary.distance_km, metricRanges.distance_km),
-				isBest: isBest(summary.distance_km, metricRanges.distance_km),
-				color: 'var(--yellow)'
+				isBest: showDistanceBestMarker && isBest(summary.distance_km, metricRanges.distance_km),
+				color: metricColors.distance
 			},
 			{
 				label: 'Puls',
@@ -81,7 +90,7 @@
 				icon: 'ecg_heart',
 				height: meterHeight(summary.avg_heart_rate, metricRanges.avg_heart_rate),
 				isBest: isBest(summary.avg_heart_rate, metricRanges.avg_heart_rate),
-				color: 'var(--dark-green)'
+				color: metricColors.heartRate
 			},
 			{
 				label: 'Kadenz',
@@ -90,7 +99,7 @@
 				icon: 'steps',
 				height: meterHeight(summary.avg_cadence_spm, metricRanges.avg_cadence_spm),
 				isBest: isBest(summary.avg_cadence_spm, metricRanges.avg_cadence_spm),
-				color: 'var(--violet)'
+				color: metricColors.cadence
 			}
 		];
 	});

@@ -3,6 +3,7 @@
 	import RunTile from './RunTile.svelte';
 	import runsAnalysis from '#lib/assets/data/runs_analysis.json';
 	import { runTracks } from '#lib/runTracks.ts';
+	import { BASE_COLORS } from '#lib/constants.js';
 
 	interface RunMetrics {
 		avg_pace_min_km: number;
@@ -38,6 +39,7 @@
 		onHoverRun,
 		color = 'var(--blue)',
 		tileColor = 'var(--green)',
+		showDistanceBestMarker = true,
 		runs = defaultRuns
 	}: {
 		selectedRunId: string | null;
@@ -45,6 +47,7 @@
 		onHoverRun: (id: string | null) => void;
 		color?: string;
 		tileColor?: string;
+		showDistanceBestMarker?: boolean;
 		runs?: RunData[];
 	} = $props();
 
@@ -59,6 +62,19 @@
 		avg_heart_rate: metricRange('avg_heart_rate'),
 		avg_cadence_spm: metricRange('avg_cadence_spm')
 	});
+
+	const metricColors = $derived.by(() => {
+		const availableColors = BASE_COLORS.filter(
+			(baseColor) => baseColor !== color && baseColor !== tileColor
+		);
+		const [pace, distance, heartRate, cadence] = availableColors;
+
+		if (!pace || !distance || !heartRate || !cadence) {
+			throw new Error('At least four meter colors must remain after excluding page colors');
+		}
+
+		return { pace, distance, heartRate, cadence };
+	});
 </script>
 
 <section class="runs-grid" style:--grid-color={color} style:--tile-color={tileColor}>
@@ -66,7 +82,9 @@
 		<RunTile
 			{run}
 			{metricRanges}
+			{metricColors}
 			{tileColor}
+			{showDistanceBestMarker}
 			selected={selectedRunId === run.id}
 			onSelect={onSelectRun}
 			onHover={onHoverRun}

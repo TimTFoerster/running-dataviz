@@ -77,6 +77,7 @@
 		runs={halfMarathonRuns}
 		color={colors.primary}
 		tileColor={colors.secondary}
+		showDistanceBestMarker={false}
 	/>
 </main>
 

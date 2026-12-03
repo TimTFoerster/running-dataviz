@@ -10,6 +10,15 @@ export const COLOR_VARS = {
 	dark: 'var(--dark)'
 };
 
+export const BASE_COLORS = [
+	COLOR_VARS.blue,
+	COLOR_VARS.violet,
+	COLOR_VARS.green,
+	COLOR_VARS.darkGreen,
+	COLOR_VARS.yellow,
+	COLOR_VARS.orange
+];
+
 export const PAGE_COLORS = {
 	olympiapark: {
 		primary: COLOR_VARS.blue,
