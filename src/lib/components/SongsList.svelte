@@ -4,7 +4,6 @@
 		track_name: string;
 		artist: string;
 		run_avg_pace_min_km?: number | null;
-		pace_delta_sec_km?: number | null;
 	}
 
 	const formatPace = (paceMinPerKm: number) => {
@@ -25,14 +24,19 @@
 	let {
 		songs,
 		artworks,
-		runStartTime,
-		firstSongId = null
+		runStartTime
 	}: {
 		songs: Song[] | null;
 		artworks: Map<string, string>;
 		runStartTime: string | null;
-		firstSongId?: string | null;
 	} = $props();
+
+	function getPaceDelta(song: Song, previousSong?: Song) {
+		const currentPace = song.run_avg_pace_min_km;
+		const previousPace = previousSong?.run_avg_pace_min_km;
+		if (typeof currentPace !== 'number' || typeof previousPace !== 'number') return null;
+		return Math.round(currentPace * 60) - Math.round(previousPace * 60);
+	}
 
 	const runDate = $derived(
 		runStartTime
@@ -62,6 +66,7 @@
 		{#if songs.length > 0}
 			<ul class="songs-list">
 				{#each songs as song, index (`${song.track_id}-${index}`)}
+					{@const paceDeltaSecKm = getPaceDelta(song, songs[index - 1])}
 					<li class="song">
 						{#if artworks.get(song.track_id)}
 							<img
@@ -80,21 +85,21 @@
 							{#if typeof song.run_avg_pace_min_km === 'number'}
 								<span class="song-pace">
 									<span>Ø {formatPace(song.run_avg_pace_min_km)} min/km</span>
-									{#if song.track_id !== firstSongId && typeof song.pace_delta_sec_km === 'number'}
+									{#if paceDeltaSecKm !== null}
 										<span
 											class="pace-delta"
-											class:pace-improved={song.pace_delta_sec_km < 0}
-											class:pace-worsened={song.pace_delta_sec_km > 0}
-											aria-label={`Pace ${song.pace_delta_sec_km < 0 ? 'verbessert um' : song.pace_delta_sec_km > 0 ? 'verschlechtert um' : 'unverändert'}, ${formatPaceDelta(song.pace_delta_sec_km)}`}
+											class:pace-improved={paceDeltaSecKm < 0}
+											class:pace-worsened={paceDeltaSecKm > 0}
+											aria-label={`Pace ${paceDeltaSecKm < 0 ? 'verbessert um' : paceDeltaSecKm > 0 ? 'verschlechtert um' : 'unverändert'}, ${formatPaceDelta(paceDeltaSecKm)}`}
 										>
 											<span class="material-symbols-outlined" aria-hidden="true">
-												{song.pace_delta_sec_km < 0
+												{paceDeltaSecKm < 0
 													? 'arrow_downward'
-													: song.pace_delta_sec_km > 0
+													: paceDeltaSecKm > 0
 														? 'arrow_upward'
 														: 'remove'}
 											</span>
-											<span>{formatPaceDelta(song.pace_delta_sec_km)}</span>
+											<span>{formatPaceDelta(paceDeltaSecKm)}</span>
 										</span>
 									{/if}
 								</span>

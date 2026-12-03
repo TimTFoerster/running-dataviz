@@ -58,7 +58,6 @@
 <SongsList
 	songs={activeRun?.songs_played ?? null}
 	runStartTime={activeRun?.start_time ?? null}
-	firstSongId={activeRun?.songs_played[0]?.track_id ?? null}
 	{artworks}
 />
 

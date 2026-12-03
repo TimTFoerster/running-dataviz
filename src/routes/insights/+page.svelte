@@ -19,9 +19,12 @@
 		run_distance_m: number;
 		run_avg_heart_rate: number;
 		run_avg_cadence_spm: number;
-		pace_delta_sec_km: number | null;
-		run_id: string;
 		start_ts: string;
+	}
+
+	interface RunSongPlay extends SongPlay {
+		run_id: string;
+		previousSongAvgPace: number | null;
 	}
 
 	interface SongContext {
@@ -45,11 +48,13 @@
 		image: string;
 		hasMusic: boolean;
 		playCount: number;
+		comparisonCount: number;
 		runCount: number;
 		artist: string;
 		genre: string;
 		contexts: SongContext[];
-		avgPaceDelta: number;
+		avgPreviousPace: number | null;
+		avgPaceDelta: number | null;
 		analysis: {
 			run_id: string;
 			summary: SongSummary;
@@ -65,18 +70,24 @@
 	];
 	const songsById = new Map<
 		string,
-		{ firstPlay: SongPlay; plays: SongPlay[]; runIds: Set<string> }
+		{ firstPlay: RunSongPlay; plays: RunSongPlay[]; runIds: Set<string> }
 	>();
 
 	for (const run of runsAnalysis) {
 		const seenInRun = new Set<string>();
 		const isHalfMarathon = run.run_id === '456577483505';
+		const songsInRun = run.songs_played as SongPlay[];
 
-		for (const song of run.songs_played as SongPlay[]) {
+		for (const [index, song] of songsInRun.entries()) {
+			const previousSongAvgPace = songsInRun[index - 1]?.run_avg_pace_min_km ?? null;
 			if (isHalfMarathon && seenInRun.has(song.track_id)) continue;
 			seenInRun.add(song.track_id);
 
-			const playedSong = { ...song, run_id: run.run_id };
+			const playedSong = {
+				...song,
+				run_id: run.run_id,
+				previousSongAvgPace
+			};
 			const songData = songsById.get(song.track_id) ?? {
 				firstPlay: playedSong,
 				plays: [],
@@ -90,7 +101,7 @@
 		}
 	}
 
-	function average(plays: SongPlay[], select: (play: SongPlay) => number | null) {
+	function average(plays: RunSongPlay[], select: (play: RunSongPlay) => number | null) {
 		const values = plays
 			.map(select)
 			.filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
@@ -110,7 +121,7 @@
 			.join(' / ');
 	}
 
-	function getSongContexts(plays: SongPlay[]): SongContext[] {
+	function getSongContexts(plays: RunSongPlay[]): SongContext[] {
 		return plays
 			.filter((play) => !play.skipped)
 			.map((play) => {
@@ -138,7 +149,17 @@
 	const songTiles: SongTile[] = [...songsById.entries()]
 		.map(([id, { firstPlay, plays, runIds }]) => {
 			const completedPlays = plays.filter((play) => !play.skipped);
-			const avgPaceDelta = average(completedPlays, (play) => play.pace_delta_sec_km);
+			const comparedPlays = completedPlays.filter(
+				(play) =>
+					typeof play.run_avg_pace_min_km === 'number' &&
+					typeof play.previousSongAvgPace === 'number'
+			);
+			const avgPace = average(comparedPlays, (play) => play.run_avg_pace_min_km);
+			const avgPreviousPace = average(comparedPlays, (play) => play.previousSongAvgPace);
+			const avgPaceDelta =
+				avgPace !== null && avgPreviousPace !== null
+					? Math.round(avgPace * 60) - Math.round(avgPreviousPace * 60)
+					: null;
 
 			return {
 				id,
@@ -147,15 +168,17 @@
 				image: firstPlay.cover_url,
 				hasMusic: true,
 				playCount: completedPlays.length,
+				comparisonCount: comparedPlays.length,
 				runCount: runIds.size,
 				artist: firstPlay.artist,
 				genre: formatGenre(firstPlay.genre, firstPlay.subgenre),
 				contexts: getSongContexts(plays),
-				avgPaceDelta: avgPaceDelta ?? 0,
+				avgPreviousPace,
+				avgPaceDelta,
 				analysis: {
 					run_id: id,
 					summary: {
-						avg_pace_min_km: average(plays, (play) => play.run_avg_pace_min_km),
+						avg_pace_min_km: avgPace,
 						distance_km: (average(plays, (play) => play.run_distance_m) ?? 0) / 1000,
 						avg_heart_rate: average(plays, (play) => play.run_avg_heart_rate) ?? 0,
 						avg_cadence_spm: average(plays, (play) => play.run_avg_cadence_spm) ?? 0,
@@ -167,6 +190,8 @@
 		.filter(
 			(song) =>
 				song.playCount > 0 &&
+				song.comparisonCount > 0 &&
+				song.avgPaceDelta !== null &&
 				song.analysis.summary.avg_pace_min_km !== null &&
 				song.analysis.summary.avg_pace_min_km < maxAveragePaceMinKm &&
 				song.avgPaceDelta < 0 &&
@@ -174,14 +199,24 @@
 		)
 		.sort(
 			(songA, songB) =>
-				songA.avgPaceDelta - songB.avgPaceDelta || songA.label.localeCompare(songB.label)
+				(songA.avgPaceDelta ?? 0) - (songB.avgPaceDelta ?? 0) ||
+				songA.label.localeCompare(songB.label)
 		);
 
-	function formatPaceDelta(deltaSecondsPerKm: number) {
+	function formatPaceDelta(deltaSecondsPerKm: number | null) {
+		if (deltaSecondsPerKm === null) return '–';
 		const totalSeconds = Math.round(Math.abs(deltaSecondsPerKm));
 		const minutes = Math.floor(totalSeconds / 60);
 		const seconds = String(totalSeconds % 60).padStart(2, '0');
 		return `-${minutes}:${seconds} min/km`;
+	}
+
+	function formatPace(paceMinPerKm: number | null) {
+		if (paceMinPerKm === null) return '–';
+		const totalSeconds = Math.round(paceMinPerKm * 60);
+		const minutes = Math.floor(totalSeconds / 60);
+		const seconds = String(totalSeconds % 60).padStart(2, '0');
+		return `${minutes}:${seconds} min/km`;
 	}
 
 	let selectedSongId = $state<string | null>(null);
@@ -223,12 +258,16 @@
 		{#if activeSong.genre}
 			<p class="genre">{activeSong.genre}</p>
 		{/if}
+		<p class="pace-average">
+			Ø Song-Pace: {formatPace(activeSong.analysis.summary.avg_pace_min_km)}
+		</p>
+		<p class="pace-average">
+			Ø Pace vorheriger Songs: {formatPace(activeSong.avgPreviousPace)}
+		</p>
 		<p class="pace-delta">{formatPaceDelta(activeSong.avgPaceDelta)}</p>
 		<p class="average-note">
-			Durchschnitt aus {activeSong.playCount}
-			{activeSong.playCount === 1 ? 'Wiedergabe' : 'Wiedergaben'} in
-			{activeSong.runCount}
-			{activeSong.runCount === 1 ? 'Lauf' : 'Läufen'}.
+			Vergleich aus {activeSong.comparisonCount}
+			{activeSong.comparisonCount === 1 ? 'Wiedergabepaar' : 'Wiedergabepaaren'}.
 		</p>
 		<h3 class="contexts-heading">Gehört bei</h3>
 		<ul class="song-contexts">
@@ -260,6 +299,7 @@
 
 	.artist,
 	.genre,
+	.pace-average,
 	.average-note,
 	.pace-delta {
 		margin: 0 0 0.5rem;
