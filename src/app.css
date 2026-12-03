@@ -73,6 +73,7 @@ main {
 	grid-row: 2 / 4;
 	display: grid;
 	grid-template-rows: subgrid;
+    /* margin: 2rem 0; */
 }
 
 .aside-right {
@@ -86,7 +87,6 @@ main {
 footer {
 	grid-column: 2;
 	grid-row: 4;
-	/* margin-top: 2rem; */
 }
 
 h1,

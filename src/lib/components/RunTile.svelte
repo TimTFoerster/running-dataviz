@@ -3,13 +3,15 @@
 		id: string;
 		label?: string;
 		svg: string;
+		image?: string;
 		hasMusic: boolean;
 		analysis?: {
 			summary: {
-				avg_pace_min_km: number;
+				avg_pace_min_km: number | null;
 				distance_km: number;
 				avg_heart_rate: number;
 				avg_cadence_spm: number;
+				play_count?: number;
 			};
 		};
 	}
@@ -63,28 +65,35 @@
 		onHoverMetric: (metric: MetricKey | null) => void;
 	} = $props();
 
-	const meterHeight = (value: number, range: MetricRange, inverted = false) => {
+	const meterHeight = (value: number | null, range: MetricRange, inverted = false) => {
+		if (value === null) return 20;
+
 		const normalized = range.max === range.min ? 1 : (value - range.min) / (range.max - range.min);
 		const relativeHeight = inverted ? 1 - normalized : normalized;
 		return 20 + Math.max(0, Math.min(1, relativeHeight)) * 80;
 	};
 
-	const isBest = (value: number, range: MetricRange, inverted = false) =>
-		range.min !== range.max && value === (inverted ? range.min : range.max);
+	const isBest = (value: number | null, range: MetricRange, inverted = false) =>
+		value !== null && range.min !== range.max && value === (inverted ? range.min : range.max);
 
 	const metrics = $derived.by(() => {
 		if (!run.analysis) return [];
 
 		const summary = run.analysis.summary;
-		const paceSeconds = Math.round(summary.avg_pace_min_km * 60);
-		const pace = `${Math.floor(paceSeconds / 60)}:${String(paceSeconds % 60).padStart(2, '0')}`;
+		const playCount = summary.play_count;
+		const paceSeconds =
+			summary.avg_pace_min_km === null ? null : Math.round(summary.avg_pace_min_km * 60);
+		const pace =
+			paceSeconds === null
+				? '–'
+				: `${Math.floor(paceSeconds / 60)}:${String(paceSeconds % 60).padStart(2, '0')}`;
 
 		return [
 			{
 				key: 'pace',
 				label: 'Pace',
 				value: pace,
-				accessibleValue: `${pace} min/km`,
+				accessibleValue: paceSeconds === null ? 'nicht verfügbar' : `${pace} min/km`,
 				icon: 'speed',
 				height: meterHeight(summary.avg_pace_min_km, metricRanges.avg_pace_min_km, true),
 				isBest: isBest(summary.avg_pace_min_km, metricRanges.avg_pace_min_km, true),
@@ -92,12 +101,21 @@
 			},
 			{
 				key: 'distance',
-				label: 'Distanz',
-				value: summary.distance_km.toFixed(1).replace('.', ','),
-				accessibleValue: `${summary.distance_km.toFixed(1)} Kilometer`,
-				icon: 'route',
-				height: meterHeight(summary.distance_km, metricRanges.distance_km),
-				isBest: showDistanceBestMarker && isBest(summary.distance_km, metricRanges.distance_km),
+				label: playCount === undefined ? 'Distanz' : 'Wiedergaben',
+				value:
+					playCount === undefined
+						? summary.distance_km.toFixed(1).replace('.', ',')
+						: `${playCount}`,
+				accessibleValue:
+					playCount === undefined
+						? `${summary.distance_km.toFixed(1)} Kilometer`
+						: `${playCount} ${playCount === 1 ? 'Wiedergabe' : 'Wiedergaben'}`,
+				icon: playCount === undefined ? 'route' : 'play_arrow',
+				height: meterHeight(playCount ?? summary.distance_km, metricRanges.distance_km),
+				isBest:
+					playCount === undefined
+						? showDistanceBestMarker && isBest(summary.distance_km, metricRanges.distance_km)
+						: isBest(playCount, metricRanges.distance_km),
 				color: metricColors.distance
 			},
 			{
@@ -142,7 +160,11 @@
 	style:--tile-color={tileColor}
 >
 	<div class="track">
-		{@html run.svg}
+		{#if run.image}
+			<img src={run.image} alt="" loading="lazy" decoding="async" />
+		{:else}
+			{@html run.svg}
+		{/if}
 	</div>
 
 	<div class="overlay">
@@ -221,6 +243,13 @@
 	.track {
 		width: 100%;
 		height: 100%;
+	}
+
+	.track img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
 	}
 
 	.track :global(.route-svg) {

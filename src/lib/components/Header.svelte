@@ -4,8 +4,8 @@
 	import logo from '#lib/assets/logo.svg';
 	const navItems = [
 		{ id: 'olympiapark', label: 'Training im Olympiapark' },
-		{ id: 'urlaub', label: 'Training im Urlaub' },
 		{ id: 'halbmarathon', label: 'Halbmarathon' },
+		{ id: 'musik', label: 'Musik' },
 		{ id: 'projekt', label: 'Über das Projekt' },
 		{ id: 'kontakt', label: 'Kontakt' }
 	];

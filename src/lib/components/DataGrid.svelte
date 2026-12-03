@@ -6,10 +6,11 @@
 	import { BASE_COLORS } from '#lib/constants.js';
 
 	interface RunMetrics {
-		avg_pace_min_km: number;
+		avg_pace_min_km: number | null;
 		distance_km: number;
 		avg_heart_rate: number;
 		avg_cadence_spm: number;
+		play_count?: number;
 	}
 
 	interface RunAnalysis {
@@ -22,6 +23,7 @@
 		id: string;
 		label?: string;
 		svg: string;
+		image?: string;
 		analysis?: RunAnalysis;
 		hasMusic: boolean;
 	}
@@ -66,7 +68,17 @@
 	}
 
 	const metricRange = (key: keyof RunMetrics) => {
-		const values = runs.flatMap((run) => (run.analysis ? [run.analysis.summary[key]] : []));
+		const values = runs.flatMap((run) => {
+			const summary = run.analysis?.summary;
+			const value =
+				key === 'distance_km' ? (summary?.play_count ?? summary?.distance_km) : summary?.[key];
+			return typeof value === 'number' && Number.isFinite(value) ? [value] : [];
+		});
+
+		if (values.length === 0) {
+			throw new Error(`No valid values available for metric ${key}`);
+		}
+
 		return { min: Math.min(...values), max: Math.max(...values) };
 	};
 

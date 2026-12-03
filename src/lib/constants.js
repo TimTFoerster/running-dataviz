@@ -24,11 +24,11 @@ export const PAGE_COLORS = {
 		primary: COLOR_VARS.blue,
 		secondary: COLOR_VARS.green
 	},
-	urlaub: {
-		primary: COLOR_VARS.darkGreen,
-		secondary: COLOR_VARS.blue
-	},
 	halbmarathon: {
+		primary: COLOR_VARS.darkGreen,
+		secondary: COLOR_VARS.orange
+	},
+	musik: {
 		primary: COLOR_VARS.green,
 		secondary: COLOR_VARS.orange
 	},

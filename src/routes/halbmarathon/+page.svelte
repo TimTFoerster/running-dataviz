@@ -74,7 +74,7 @@
 	});
 
 	const subtitles = [
-		`Ein Halbmarathon in ${runAnalysis.laps.length} Runden.`,
+		`21,1 km im Englischen Garten 1:56:20`,
 		'Bewege die Maus über eine Runde, um ihre Werte anzuzeigen.'
 	];
 
