@@ -3,7 +3,7 @@
 		id: string;
 		label?: string;
 		svg: string;
-		hasSongs: boolean;
+		hasMusic: boolean;
 		analysis?: {
 			summary: {
 				avg_pace_min_km: number;
@@ -191,9 +191,9 @@
 				{/each}
 			</div>
 		{/if}
-		{#if run.hasSongs}
+		{#if !run.hasMusic}
 			<div class="songs-badge" aria-hidden="true">
-				<span class="material-symbols-outlined">headphones</span>
+				<span class="material-symbols-outlined">music_off</span>
 			</div>
 		{/if}
 	{/if}

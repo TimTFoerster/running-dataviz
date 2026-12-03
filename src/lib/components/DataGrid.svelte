@@ -23,7 +23,7 @@
 		label?: string;
 		svg: string;
 		analysis?: RunAnalysis;
-		hasSongs: boolean;
+		hasMusic: boolean;
 	}
 
 	type MetricKey = 'pace' | 'distance' | 'heartRate' | 'cadence';
@@ -35,7 +35,7 @@
 		id,
 		svg,
 		analysis: analysisByRunId.get(id),
-		hasSongs: Boolean(analysisByRunId.get(id)?.songs_played?.length)
+		hasMusic: Boolean(analysisByRunId.get(id)?.songs_played?.length)
 	}));
 
 	let {
