@@ -1,5 +1,5 @@
 <script>
-	let { title, subtitles, color, tracks, activeRunId, trackOpacity = 0.14 } = $props();
+	let { title, subtitles, color, tracks, activeRunId, trackOpacity = 0.14, hasImage = false } = $props();
 
 	const mapAspectRatio = $derived.by(() => {
 		const viewBox = tracks[0]?.svg.match(/viewBox=["']([^"']+)["']/)?.[1];
@@ -26,26 +26,28 @@
 			<span>{subtitles[1]}</span>
 		</div>
 	</div>
-	<div
-		class="map"
-		role="img"
-		aria-label="Karte aller Läufe. Häufig gelaufene Strecken sind heller."
-	>
-		<div class="map-routes" aria-hidden="true">
-			{#each tracks as track (track.id)}
-				<div class="route-layer">
-					{@html track.svg}
-				</div>
-			{/each}
-			{#if activeRunId}
-				{#each tracks.filter((track) => track.id === activeRunId) as track (track.id)}
-					<div class="route-layer highlighted">
-						{@html track.svg}
-					</div>
-				{/each}
-			{/if}
-		</div>
-	</div>
+    {#if hasImage}
+        <div
+            class="map"
+            role="img"
+            aria-label="Karte aller Läufe. Häufig gelaufene Strecken sind heller."
+        >
+            <div class="map-routes" aria-hidden="true">
+                {#each tracks as track (track.id)}
+                    <div class="route-layer">
+                        {@html track.svg}
+                    </div>
+                {/each}
+                {#if activeRunId}
+                    {#each tracks.filter((track) => track.id === activeRunId) as track (track.id)}
+                        <div class="route-layer highlighted">
+                            {@html track.svg}
+                        </div>
+                    {/each}
+                {/if}
+            </div>
+        </div>
+    {/if}
 </div>
 
 <style>

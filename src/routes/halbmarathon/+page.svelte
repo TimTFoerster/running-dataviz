@@ -95,6 +95,7 @@
 		tracks={halfMarathonTracks}
 		activeRunId={activeLapId}
 		trackOpacity={1}
+        hasImage={true}
 	/>
 	<DataGrid
 		selectedRunId={selectedLapId}

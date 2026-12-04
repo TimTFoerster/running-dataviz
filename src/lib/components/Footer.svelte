@@ -1,7 +1,11 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+
+	let { children }: { children?: Snippet } = $props();
+</script>
 
 <footer>
-    <span>&copy; timfoerster</span>
-    <span>inspiriert vom olympia 1972 design (otl aicher)</span>
+	{@render children?.()}
 </footer>
 
 <style>
@@ -10,10 +14,13 @@
         color: var(--light);
 
         width: 100%;
-        padding: var(--grid-padding-y) var(--grid-padding-x);
+        height: 100%;
+        padding: 0.5rem;
+        font-size: 1rem;
 
         display: flex;
-        flex-direction: row;
-        justify-content: space-between;
+        flex-direction: column;
+        justify-content: end;
+        gap: 1rem;
     }
 </style>

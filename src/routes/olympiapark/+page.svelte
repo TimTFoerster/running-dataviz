@@ -6,7 +6,7 @@
 	import Footer from '#lib/components/Footer.svelte';
 	import SongsList from '#lib/components/SongsList.svelte';
 	import runsAnalysis from '#lib/assets/data/runs_analysis.json';
-	import { runTracks } from '#lib/runTracks';
+	import { runTracks } from '#lib/runTracks.ts';
 
 	const subtitles = [
 		'Alle Läufe, die ich im und um den Olympia-park gemacht habe.',
@@ -43,6 +43,7 @@
 		color={colors.primary}
 		tracks={runTracks}
 		{activeRunId}
+		hasImage={true}
 	/>
 	<DataGrid
 		{selectedRunId}
@@ -52,8 +53,6 @@
 		tileColor={colors.secondary}
 	/>
 </main>
-
-<Footer />
 
 <SongsList
 	songs={activeRun?.songs_played ?? null}

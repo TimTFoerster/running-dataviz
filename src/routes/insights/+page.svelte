@@ -62,11 +62,11 @@
 	}
 
 	const colors = PAGE_COLORS.insights;
-	const maxRealisticPaceImprovementSecKm = 90;
-	const maxAveragePaceMinKm = 7;
+	const maxRealisticPaceImprovementSecKm = 70;
+	const maxAveragePaceMinKm = 6.5;
 	const subtitles = [
 		'Songs, bei denen sich die Pace während der Wiedergabe verbessert hat.',
-		'Ø-Pace unter 7:00 min/km; Pace-Verbesserung bis 1:30 min/km.'
+		'Ø-Pace unter 6:30 min/km; Pace-Verbesserung bis 1:10 min/km.'
 	];
 	const songsById = new Map<
 		string,
@@ -201,7 +201,8 @@
 			(songA, songB) =>
 				(songA.avgPaceDelta ?? 0) - (songB.avgPaceDelta ?? 0) ||
 				songA.label.localeCompare(songB.label)
-		);
+		)
+		.slice(0, 12);
 
 	function formatPaceDelta(deltaSecondsPerKm: number | null) {
 		if (deltaSecondsPerKm === null) return '–';
@@ -240,6 +241,7 @@
 		color={colors.primary}
 		tracks={runTracks}
 		trackOpacity={0.14}
+		activeRunId={null}
 	/>
 	<DataGrid
 		runs={songTiles}

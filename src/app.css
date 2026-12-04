@@ -45,16 +45,8 @@ body {
 	margin: 0;
 	font-family: Helvetica, Arial;
 	font-weight: 400;
-	display: grid;
-	grid-template-columns:
-		minmax(0, 10rem)
-		calc(var(--item-size) * 4 + var(--grid-gap) * 3 + var(--grid-padding-x) * 2)
-		/* 784px */
-		minmax(0, 16rem)
-		minmax(0, 2rem);
-	grid-template-rows: auto 1fr auto;
-	column-gap: 2rem;
-	row-gap: 0;
+    display: flex;
+    flex-direction: row;
 
 	background-color: var(--light);
 }

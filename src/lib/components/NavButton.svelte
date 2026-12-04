@@ -55,16 +55,16 @@
 		align-items: end;
 		padding: 8px;
 
-		border-bottom: 0px solid var(--light);
-		transition: border-bottom-width 100ms ease-in-out;
+		border-right: 0px solid var(--light);
+		transition: border-right-width 100ms ease-in-out;
 	}
 
 	.nav-btn:not(.active):hover {
-		border-bottom-width: 1rem;
+		border-right-width: 1rem;
 	}
 
 	.nav-btn:not(.active):hover.collapsing {
-		border-bottom-width: 0;
+		border-right-width: 0;
 	}
 
 	@media (prefers-reduced-motion: reduce) {
