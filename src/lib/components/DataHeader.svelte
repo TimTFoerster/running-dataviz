@@ -21,10 +21,9 @@
 >
 	<div class="title-subtitle">
 		<h1 class="title">{title}</h1>
-		<div class="subtitles">
-			<span>{subtitles[0]}</span>
-			<span>{subtitles[1]}</span>
-		</div>
+        {#each subtitles as subtitle}
+			<span>{subtitle}</span>
+        {/each}
 	</div>
     {#if hasImage}
         <div
@@ -54,39 +53,26 @@
 	.container {
 		background-color: var(--bg-color);
 		color: var(--light);
-		padding: 1.5rem 3rem;
+		padding: 1rem 2rem 1rem 3rem;
 		display: flex;
-		flex-direction: row;
+		flex-direction: column;
 		justify-content: space-between;
-
-		position: sticky;
-		top: var(--header-current-height);
-		z-index: 1;
+        align-items: end;
+        max-width: 24rem;
+        text-align: right;
 	}
 
 	.title-subtitle {
 		display: flex;
 		flex-direction: column;
 		justify-content: space-between;
-	}
-
-	.title {
-		max-width: calc(var(--item-size) * 3);
-	}
-
-	.subtitles {
-		display: grid;
-		grid-template-columns: var(--item-size) var(--item-size);
-		gap: var(--grid-gap);
-		align-items: start;
+        gap: 1rem;
 	}
 
 	.map {
 		position: relative;
-		flex: none;
 		height: calc(var(--item-size) * 1.75);
 		aspect-ratio: var(--map-aspect-ratio, 1);
-		overflow: hidden;
 	}
 
 	.map-routes {

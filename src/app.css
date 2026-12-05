@@ -51,36 +51,6 @@ body {
 	background-color: var(--light);
 }
 
-header {
-	grid-column: 2;
-	grid-row: 1;
-	height: var(--header-current-height);
-	position: sticky;
-	top: 0;
-	z-index: 2;
-}
-
-main {
-	grid-column: 2;
-	grid-row: 2 / 4;
-	display: grid;
-	grid-template-rows: subgrid;
-    /* margin: 2rem 0; */
-}
-
-.aside-right {
-	grid-column: 3;
-	grid-row: 2 / 4;
-	position: sticky;
-	top: var(--header-current-height);
-	align-self: start;
-}
-
-footer {
-	grid-column: 2;
-	grid-row: 4;
-}
-
 h1,
 h2,
 h3 {
@@ -108,10 +78,6 @@ p {
 ::-webkit-scrollbar {
 	width: 1rem;
 }
-
-/* ::-webkit-scrollbar-track {
-background: var(--page-secondary);
-} */
 
 ::-webkit-scrollbar-thumb {
 	background: var(--violet);

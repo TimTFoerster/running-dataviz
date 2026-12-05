@@ -63,5 +63,10 @@
 <style>
 	main {
 		background-color: var(--page-primary);
+
+        display: flex;
+        flex-direction: row;
+
+        width: 100%;
 	}
 </style>

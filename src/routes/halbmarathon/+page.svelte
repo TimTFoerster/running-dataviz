@@ -108,12 +108,15 @@
 	/>
 </main>
 
-<Footer />
-
 <SongsList songs={displayedSongs} runStartTime={activeLapStartTime} {artworks} />
 
 <style>
 	main {
 		background-color: var(--page-primary);
+
+        display: flex;
+        flex-direction: row;
+
+        width: 100%;
 	}
 </style>

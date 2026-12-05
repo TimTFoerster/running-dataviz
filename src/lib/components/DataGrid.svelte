@@ -123,14 +123,14 @@
 <style>
 	.runs-grid {
 		display: grid;
-		grid-template-columns: repeat(4, var(--item-size));
+        height: 100vh;
+        width: fit-content;
+        max-width: 100%;
+        padding: 1rem 0;
+        overflow-y: scroll;
+		grid-template-columns: repeat(auto-fit, var(--item-size));
 		grid-auto-rows: var(--item-size);
-		align-content: start;
 		gap: var(--grid-gap);
-		padding: 0 var(--grid-padding-x) var(--grid-padding-y);
 		background-color: var(--grid-color);
-		transform: translateY(0);
-		margin-top: 3px;
-		margin-bottom: 0;
 	}
 </style>

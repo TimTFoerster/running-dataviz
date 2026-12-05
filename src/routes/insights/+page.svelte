@@ -286,16 +286,20 @@
 	{/if}
 </aside>
 
-<Footer />
-
 <style>
 	main {
 		background-color: var(--page-primary);
+
+        display: flex;
+        flex-direction: row;
+
+        width: 100%;
 	}
 
 	.insights-aside {
-		height: calc(100dvh - var(--header-current-height));
-		min-height: 0;
+		height: 100vh;
+        padding: 1rem;
+        width: 38rem;
 		overflow-y: auto;
 	}
 

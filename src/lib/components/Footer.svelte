@@ -10,8 +10,9 @@
 
 <style>
     footer {
-        background-color: var(--violet);
-        color: var(--light);
+        /* background-color: var(--violet);
+        color: var(--light); */
+        color: var(--dark);
 
         width: 100%;
         height: 100%;

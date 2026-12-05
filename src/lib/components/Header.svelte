@@ -25,8 +25,8 @@
 	{/each}
     <div>
         <Footer>
+            <!-- <span>inspiriert von olympia 1972 (otl aicher)</span> -->
             <span>&copy; timfoerster</span>
-            <span>inspiriert von olympia 1972 (otl aicher)</span>
         </Footer>
     </div>
 </nav>
