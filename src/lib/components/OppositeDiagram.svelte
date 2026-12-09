@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { extent, scaleLinear } from 'd3';
+	import { extent, scaleLinear, scalePow } from 'd3';
 	import { BASE_COLORS } from '#lib/constants.js';
 	import { runsAnalysis } from '#lib/runs.ts';
 	import { allSongs } from '#lib/songs.ts';
@@ -71,7 +71,8 @@
 	const x = scaleLinear()
 		.domain([slowestPace, fastestPace])
 		.range([plot.left + pointInset, plot.left + plotWidth - pointInset]);
-	const y = scaleLinear()
+	const y = scalePow()
+        .exponent(2)
 		.domain([0, 1])
 		.range([plot.top + plotHeight - pointInset, plot.top + pointInset]);
 </script>
