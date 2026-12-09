@@ -22,6 +22,8 @@ export interface SongItem {
 	genre: string;
 	/** Main genre only (no subgenre), e.g. "Rock"; null if unknown. */
 	mainGenre: string | null;
+	/** Subgenre only, e.g. "Alternative Rock"; null if unknown. */
+	subgenre: string | null;
 	image: string;
 	/** Completed (not skipped) plays. */
 	playCount: number;
@@ -119,6 +121,7 @@ function toSongItem(id: string, plays: Play[]): SongItem {
 		artist: firstPlay.artist,
 		genre: formatGenre(firstPlay.genre, firstPlay.subgenre),
 		mainGenre: firstPlay.genre ? capitalizeWords(firstPlay.genre) : null,
+		subgenre: firstPlay.subgenre ? capitalizeWords(firstPlay.subgenre) : null,
 		image: firstPlay.cover_url,
 		playCount: completedPlays.length,
 		runCount: new Set(completedPlays.map((play) => play.run_id)).size,
@@ -170,26 +173,66 @@ export type SongFilter = keyof typeof SONG_FILTERS;
 export interface GenreCount {
 	label: string;
 	count: number;
+	/**
+	 * What the count is made of: the most played subgenres, then the rest as one entry
+	 * labelled `restLabel`. For "Other", these are the genres summed up in it.
+	 */
+	parts: { label: string; count: number; isRest?: boolean }[];
+}
+
+type Tally = Map<string | null, number>;
+
+const addTo = (tally: Tally, key: string | null, count: number) =>
+	tally.set(key, (tally.get(key) ?? 0) + count);
+
+/** Entries with a label, most counted first. */
+const rank = (tally: Tally) =>
+	[...tally]
+		.filter((entry): entry is [string, number] => entry[0] !== null && entry[1] > 0)
+		.sort(([labelA, countA], [labelB, countB]) => countB - countA || labelA.localeCompare(labelB))
+		.map(([label, count]) => ({ label, count }));
+
+/** The `topParts` biggest entries, plus everything else (unlabelled included) as one rest entry. */
+function toParts(tally: Tally, topParts: number, restLabel: string) {
+	const ranked = rank(tally);
+	const total = [...tally.values()].reduce((sum, count) => sum + count, 0);
+	const parts = ranked.slice(0, topParts);
+	const restCount = total - parts.reduce((sum, part) => sum + part.count, 0);
+	return restCount > 0 ? [...parts, { label: restLabel, count: restCount, isRest: true }] : parts;
 }
 
 /**
  * Completed plays per main genre, most played first. Genres beyond the `top` ones,
  * and songs without a genre, are summed up as "Other".
  */
-export function getGenreRanking(top: number, otherLabel = 'Other'): GenreCount[] {
-	const counts = new Map<string | null, number>();
+export function getGenreRanking(
+	top: number,
+	{ topParts = 3, otherLabel = 'Other', restLabel = '...' } = {}
+): GenreCount[] {
+	const counts: Tally = new Map();
+	const subgenres = new Map<string | null, Tally>();
 	for (const song of allSongs) {
-		counts.set(song.mainGenre, (counts.get(song.mainGenre) ?? 0) + song.playCount);
+		if (song.playCount === 0) continue;
+		addTo(counts, song.mainGenre, song.playCount);
+		const genreSubgenres = subgenres.get(song.mainGenre) ?? new Map();
+		addTo(genreSubgenres, song.subgenre, song.playCount);
+		subgenres.set(song.mainGenre, genreSubgenres);
 	}
 
-	const ranked = [...counts]
-		.filter((entry): entry is [string, number] => entry[0] !== null && entry[1] > 0)
-		.sort(([labelA, countA], [labelB, countB]) => countB - countA || labelA.localeCompare(labelB))
-		.map(([label, count]) => ({ label, count }));
+	const ranked = rank(counts);
+	const genres = ranked.slice(0, top).map((genre) => ({
+		...genre,
+		parts: toParts(subgenres.get(genre.label) ?? new Map(), topParts, restLabel)
+	}));
 
-	const otherCount =
-		(counts.get(null) ?? 0) + ranked.slice(top).reduce((total, genre) => total + genre.count, 0);
+	const otherGenres: Tally = new Map(ranked.slice(top).map((genre) => [genre.label, genre.count]));
+	addTo(otherGenres, null, counts.get(null) ?? 0);
+	const otherCount = [...otherGenres.values()].reduce((sum, count) => sum + count, 0);
+
 	return otherCount > 0
-		? [...ranked.slice(0, top), { label: otherLabel, count: otherCount }]
-		: ranked.slice(0, top);
+		? [
+				...genres,
+				{ label: otherLabel, count: otherCount, parts: toParts(otherGenres, topParts, restLabel) }
+			]
+		: genres;
 }

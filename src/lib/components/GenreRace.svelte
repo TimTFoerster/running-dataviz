@@ -10,8 +10,10 @@
 	let {
 		top = 7,
 		genres = getGenreRanking(top),
-		color = 'var(--dark-green)',
+		color = 'var(--orange)',
 		lineColor = 'var(--light)',
+		partColors = ['var(--blue)', 'var(--green)', 'var(--yellow)'],
+		restColor = 'var(--silver)',
 		startLabel = 'Rennen starten',
 		restartLabel = 'Nochmal starten'
 	}: {
@@ -23,21 +25,37 @@
 		color?: string;
 		/** Color of the lanes' dividers, start line and bars. */
 		lineColor?: string;
+		/** Colors of a genre's subgenres, shown when hovering its bar after the race. */
+		partColors?: string[];
+		/** Color of the summed-up remaining subgenres. */
+		restColor?: string;
 		startLabel?: string;
 		restartLabel?: string;
 	} = $props();
 
 	const maxCount = $derived(Math.max(...genres.map((genre) => genre.count), 1));
+	/** Digits of the largest count, so the count column is wide enough from the start. */
+	const countDigits = $derived(String(maxCount).length);
 
 	/** Share of the track each runner has covered, 0 to 1. */
 	let positions = $state<number[]>([]);
 	let status = $state<'ready' | 'running' | 'finished'>('ready');
 	let frame: number | undefined;
+	/** Lane whose subgenres are shown; only once the race is over. */
+	let expandedIndex = $state<number | null>(null);
+	const canExpand = $derived(status === 'finished');
+
+	const partColor = (part: GenreCount['parts'][number], index: number) =>
+		part.isRest ? restColor : partColors[index % partColors.length];
+
+	const describeParts = (genre: GenreCount) =>
+		genre.parts.map((part) => `${part.label} ${part.count}`).join(', ');
 
 	const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 
 	function startRace() {
 		if (frame !== undefined) cancelAnimationFrame(frame);
+		expandedIndex = null;
 		const targets = genres.map((genre) => genre.count / maxCount);
 
 		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -79,25 +97,54 @@
 
 <figure
 	class="genre-race"
+	class:finished={status === 'finished'}
 	style:--race-color={color}
 	style:--line-color={lineColor}
+	style:--count-digits={countDigits}
 	style:--runner-icon={`url("${runnerIcon}")`}
 >
 	<div class="track" role="list" aria-label="Song-Wiedergaben pro Genre">
 		<div class="edge" aria-hidden="true"></div>
 		{#each genres as genre, index (genre.label)}
+			{@const expanded = canExpand && expandedIndex === index}
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex: focus reveals the subgenres -->
 			<div
 				class="lane"
+				class:expanded
 				role="listitem"
-				aria-label={`${genre.label}: ${genre.count} ${genre.count === 1 ? 'Wiedergabe' : 'Wiedergaben'}`}
+				tabindex={canExpand ? 0 : undefined}
+				aria-label={`${genre.label}: ${genre.count} ${genre.count === 1 ? 'Wiedergabe' : 'Wiedergaben'}${canExpand ? ` (${describeParts(genre)})` : ''}`}
+				onpointerenter={() => (expandedIndex = index)}
+				onpointerleave={() => (expandedIndex = null)}
+				onfocus={() => (expandedIndex = index)}
+				onblur={() => (expandedIndex = null)}
 			>
 				<div class="label">{genre.label}</div>
 				<div class="course">
 					<div class="bar" style:--position={positions[index] ?? 0}>
 						<span class="runner" aria-hidden="true"></span>
+						{#if canExpand}
+							<div class="parts" aria-hidden="true">
+								{#each genre.parts as part, partIndex (part.label)}
+									<span
+										class="part"
+										style:--part-color={partColor(part, partIndex)}
+										style:flex-grow={part.count}
+										title={`${part.label}: ${part.count}`}
+									>
+										<span class="part-label">{part.label}</span>
+									</span>
+								{/each}
+							</div>
+						{/if}
 					</div>
 				</div>
-				<div class="finish" aria-hidden="true"></div>
+				<div class="finish" aria-hidden="true">
+					{#if status !== 'ready'}
+						<!-- Counts up with the runner: its position is its share of the leader's count. -->
+						{Math.round((positions[index] ?? 0) * maxCount)}
+					{/if}
+				</div>
 			</div>
 		{/each}
 		<div class="edge" aria-hidden="true"></div>
@@ -128,7 +175,7 @@
 
 	.track {
 		display: grid;
-		grid-template-columns: max-content minmax(0, 1fr) var(--lane-height);
+		grid-template-columns: max-content minmax(0, 1fr) max-content;
 		gap: var(--gap);
 		width: 100%;
 		background: var(--line-color);
@@ -151,6 +198,19 @@
 	.course,
 	.finish {
 		background: var(--race-color);
+	}
+
+	.finish {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		/* Wide enough for the final count, so the layout doesn't shift while counting up. */
+		min-width: max(var(--lane-height), calc(var(--count-digits) * 1ch + 2 * var(--inset)));
+		padding: 0 var(--inset);
+		color: var(--line-color);
+		font-size: calc(var(--lane-height) * 0.46);
+		font-variant-numeric: tabular-nums;
+		line-height: 1;
 	}
 
 	.label {
@@ -192,6 +252,68 @@
 		background: var(--race-color);
 		mask: var(--runner-icon) center / contain no-repeat;
 		transform: translateY(-50%);
+		transition: opacity 150ms ease;
+	}
+
+	/* Hovering a lane after the race: the bar grows to full width and splits into subgenres. */
+	.finished .bar {
+		transition: width 150ms ease;
+	}
+
+	.lane.expanded .bar {
+		width: 100%;
+	}
+
+	.lane.expanded .runner {
+		opacity: 0;
+	}
+
+	.lane:focus-visible {
+		outline: 3px solid var(--line-color);
+		outline-offset: -3px;
+		z-index: 1;
+	}
+
+	.parts {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		opacity: 0;
+		transition: opacity 150ms ease;
+		pointer-events: none;
+	}
+
+	.lane.expanded .parts {
+		opacity: 1;
+	}
+
+	.part {
+		display: flex;
+		/* At least as wide as its label; the remaining space is shared by play count. */
+		flex-basis: auto;
+		flex-shrink: 1;
+		align-items: center;
+		justify-content: center;
+		min-width: 0;
+		padding: 0 var(--inset);
+		background: var(--part-color);
+		color: var(--dark);
+		font-size: calc(var(--lane-height) * 0.33);
+		line-height: 1;
+	}
+
+	.part-label {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.finished .bar,
+		.runner,
+		.parts {
+			transition: none;
+		}
 	}
 
 	.start {
