@@ -1,16 +1,9 @@
 <script lang="ts">
-	interface Song {
-		track_id: string;
-		track_name: string;
-		artist: string;
-		run_avg_pace_min_km?: number | null;
-	}
+	import type { SongPlay } from '#lib/runs.ts';
+	import { formatPace } from '#lib/metrics.ts';
 
-	const formatPace = (paceMinPerKm: number) => {
-		const totalSeconds = Math.round(paceMinPerKm * 60);
-		const minutes = Math.floor(totalSeconds / 60);
-		const seconds = String(totalSeconds % 60).padStart(2, '0');
-		return `${minutes}:${seconds}`;
+	type Song = Pick<SongPlay, 'track_id' | 'track_name' | 'artist' | 'cover_url'> & {
+		run_avg_pace_min_km?: number | null;
 	};
 
 	const formatPaceDelta = (deltaSecondsPerKm: number) => {
@@ -23,11 +16,10 @@
 
 	let {
 		songs,
-		artworks,
 		runStartTime
 	}: {
+		/** Songs of the active run; null when no run is active. */
 		songs: Song[] | null;
-		artworks: Map<string, string>;
 		runStartTime: string | null;
 	} = $props();
 
@@ -68,10 +60,10 @@
 				{#each songs as song, index (`${song.track_id}-${index}`)}
 					{@const paceDeltaSecKm = getPaceDelta(song, songs[index - 1])}
 					<li class="song">
-						{#if artworks.get(song.track_id)}
+						{#if song.cover_url}
 							<img
 								class="song-art"
-								src={artworks.get(song.track_id)}
+								src={song.cover_url}
 								alt=""
 								loading="lazy"
 								decoding="async"

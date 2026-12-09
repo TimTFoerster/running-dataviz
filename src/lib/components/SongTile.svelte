@@ -1,0 +1,317 @@
+<script lang="ts" module>
+	import type { MetricKey } from '#lib/metrics.ts';
+
+	export type SongMetricKey = Extract<MetricKey, 'pace' | 'heartRate' | 'cadence' | 'bpm'>;
+	export const SONG_METRIC_KEYS: SongMetricKey[] = ['pace', 'heartRate', 'cadence', 'bpm'];
+</script>
+
+<script lang="ts">
+	import type { SongItem } from '#lib/songs.ts';
+	import type { TileProps } from './TileGrid.svelte';
+	import {
+		METRICS,
+		formatPace,
+		getHoveredMetric,
+		normalize,
+		type MetricColors,
+		type MetricRange
+	} from '#lib/metrics.ts';
+
+	/** Vertical band (in % of the tile) the lines are drawn in. */
+	const LINE_TOP = 15;
+	const LINE_BOTTOM = 85;
+	const DASHED: Record<SongMetricKey, string | undefined> = {
+		pace: undefined,
+		heartRate: undefined,
+		cadence: undefined,
+		bpm: '10 6'
+	};
+
+	let {
+		song,
+		timelineRanges,
+		metricColors,
+		metricKeys = SONG_METRIC_KEYS,
+		selected,
+		previewMetric = null,
+		onSelect,
+		onHover,
+		onHoverMetric
+	}: TileProps & {
+		song: SongItem;
+		/** Shared scale per metric, so lines are comparable across tiles. */
+		timelineRanges: Record<SongMetricKey, MetricRange> | null;
+		metricColors: MetricColors;
+		/** Metrics to draw and list, in this order. */
+		metricKeys?: SongMetricKey[];
+	} = $props();
+
+	let ownMetric = $state<MetricKey | null>(null);
+	const focusedMetric = $derived(previewMetric ?? ownMetric);
+
+	/** Smooth SVG path through the points (Catmull-Rom converted to cubic Béziers). */
+	function smoothPath(points: [number, number][]) {
+		return points.reduce((path, [x, y], index) => {
+			if (index === 0) return `M${x},${y}`;
+			const [x0, y0] = points[index - 2] ?? points[index - 1];
+			const [x1, y1] = points[index - 1];
+			const [x3, y3] = points[index + 1] ?? [x, y];
+			const c1 = [x1 + (x - x0) / 6, y1 + (y - y0) / 6];
+			const c2 = [x - (x3 - x1) / 6, y - (y3 - y1) / 6];
+			return `${path} C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${x},${y}`;
+		}, '');
+	}
+
+	const metrics = $derived.by(() => {
+		const { pace, heartRate, cadence, bpm } = song.summary;
+		const formattedPace = formatPace(pace);
+		const values: Record<SongMetricKey, { display: string; accessible: string }> = {
+			pace: {
+				display: formattedPace,
+				accessible: pace === null ? 'nicht verfügbar' : `${formattedPace} min/km`
+			},
+			heartRate: {
+				display: `${Math.round(heartRate)}`,
+				accessible: `${Math.round(heartRate)} bpm`
+			},
+			cadence: {
+				display: `${Math.round(cadence)}`,
+				accessible: `${Math.round(cadence)} Schritte pro Minute`
+			},
+			bpm: {
+				display: bpm === null ? '–' : `${Math.round(bpm)}`,
+				accessible: bpm === null ? 'nicht verfügbar' : `${Math.round(bpm)} BPM`
+			}
+		};
+
+		return metricKeys.map((key) => {
+			// BPM is a single value per song: draw it as a flat line.
+			const series = key === 'bpm' ? (bpm === null ? undefined : [bpm, bpm]) : song.timeline?.[key];
+			const range = timelineRanges?.[key];
+			const path =
+				series && range
+					? smoothPath(
+							series.map((value, index) => [
+								(index / (series.length - 1)) * 100,
+								LINE_BOTTOM -
+									normalize(value, range, METRICS[key].inverted) * (LINE_BOTTOM - LINE_TOP)
+							])
+						)
+					: null;
+
+			return {
+				key,
+				label: METRICS[key].label,
+				icon: METRICS[key].icon,
+				value: values[key].display,
+				accessibleValue: values[key].accessible,
+				color: metricColors[key],
+				dash: DASHED[key],
+				path
+			};
+		});
+	});
+
+	const description = $derived(
+		metrics.map((metric) => `${metric.label} ${metric.accessibleValue}`).join(', ')
+	);
+
+	function handlePointerMove(event: PointerEvent) {
+		ownMetric = getHoveredMetric(event.target);
+		onHoverMetric(ownMetric);
+	}
+
+	function handleLeave() {
+		ownMetric = null;
+		onHover(null);
+	}
+</script>
+
+<button
+	type="button"
+	class="song-tile"
+	class:selected
+	class:metric-focus={focusedMetric !== null}
+	class:metric-preview={previewMetric !== null}
+	aria-label={`${song.label} – ${song.artist}: Ø ${description}${selected ? ', ausgewählt' : ''}`}
+	aria-pressed={selected}
+	onclick={() => onSelect(song.id)}
+	onpointerenter={() => onHover(song.id)}
+	onpointermove={handlePointerMove}
+	onpointerleave={handleLeave}
+	onfocus={() => onHover(song.id)}
+	onblur={() => onHover(null)}
+>
+	<img class="cover" src={song.image} alt="" loading="lazy" decoding="async" />
+
+	<svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+		{#each metrics as metric (metric.key)}
+			{#if metric.path}
+				<g
+					class="line"
+					class:focused={focusedMetric === metric.key}
+					data-metric-key={metric.key}
+					style:--metric-color={metric.color}
+				>
+					<path class="hit-area" d={metric.path} vector-effect="non-scaling-stroke" />
+					<path
+						class="stroke"
+						d={metric.path}
+						stroke-dasharray={metric.dash}
+						vector-effect="non-scaling-stroke"
+					/>
+				</g>
+			{/if}
+		{/each}
+	</svg>
+
+	<div
+		class="legend"
+		aria-hidden="true"
+		style:--legend-columns={metrics.length === 4 ? 2 : Math.max(1, metrics.length)}
+	>
+		{#each metrics as metric (metric.key)}
+			<span
+				class="chip"
+				class:focused={focusedMetric === metric.key}
+				data-metric-key={metric.key}
+				style:--metric-color={metric.color}
+				title={`Ø ${metric.label}: ${metric.accessibleValue}`}
+			>
+				<span class="material-symbols-outlined">{metric.icon}</span>
+				<span class="chip-value">{metric.value}</span>
+			</span>
+		{/each}
+	</div>
+</button>
+
+<style>
+	.song-tile {
+		position: relative;
+		aspect-ratio: 1 / 1;
+		width: 100%;
+		padding: 0;
+		border: 0;
+		background-color: var(--tile-color);
+		overflow: hidden;
+		cursor: pointer;
+		font: inherit;
+		color: var(--dark);
+	}
+
+	.song-tile.selected {
+		outline: 3px solid var(--light);
+		outline-offset: 0px;
+		z-index: 1;
+	}
+
+	.cover {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.lines {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+		pointer-events: none;
+		filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.35));
+	}
+
+	.line {
+		transition: opacity 0.2s ease;
+	}
+
+	.line path {
+		fill: none;
+		stroke-linecap: butt;
+		stroke-linejoin: round;
+	}
+
+	.stroke {
+		stroke: var(--metric-color);
+		stroke-width: 5px;
+	}
+
+	.hit-area {
+		stroke: transparent;
+		stroke-width: 16px;
+	}
+
+	.song-tile:hover .hit-area,
+	.song-tile:focus-visible .hit-area,
+	.song-tile.selected .hit-area {
+		pointer-events: stroke;
+	}
+
+	.song-tile.metric-focus .line:not(.focused) {
+		opacity: 0.15;
+	}
+
+	.legend {
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		left: 0;
+		display: grid;
+		grid-template-columns: repeat(var(--legend-columns), minmax(0, 1fr));
+		opacity: 0;
+		transition: opacity 0.15s ease;
+		pointer-events: none;
+	}
+
+	.song-tile:hover .legend,
+	.song-tile:focus-visible .legend,
+	.song-tile.selected .legend,
+	.song-tile.metric-preview .legend {
+		opacity: 1;
+		transition-delay: 0s;
+	}
+
+	.song-tile:hover .legend,
+	.song-tile:focus-visible .legend,
+	.song-tile.selected .legend {
+		pointer-events: auto;
+	}
+
+	.chip {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.15rem;
+		padding: 0.3rem 0.1rem;
+		background: var(--metric-color);
+		font-size: 0.9rem;
+		line-height: 1;
+		transition: opacity 0.2s ease;
+	}
+
+	.chip .material-symbols-outlined {
+		font-size: 1rem;
+		font-variation-settings: 'FILL' 1;
+	}
+
+	.chip-value {
+		overflow-wrap: anywhere;
+	}
+
+	.song-tile.metric-preview .chip:not(.focused) {
+		visibility: hidden;
+	}
+
+	.song-tile.metric-focus:not(.metric-preview) .chip:not(.focused) {
+		opacity: 0.5;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.line,
+		.legend,
+		.chip {
+			transition: none;
+		}
+	}
+</style>

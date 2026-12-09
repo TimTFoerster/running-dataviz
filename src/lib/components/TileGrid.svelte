@@ -1,0 +1,86 @@
+<script lang="ts" module>
+	import type { MetricKey } from '#lib/metrics.ts';
+
+	/** What TileGrid hands to each tile. */
+	export interface TileProps {
+		selected: boolean;
+		/** Metric hovered in another tile, to be previewed in this one. */
+		previewMetric: MetricKey | null;
+		onSelect: (id: string) => void;
+		onHover: (id: string | null) => void;
+		onHoverMetric: (metric: MetricKey | null) => void;
+	}
+</script>
+
+<script lang="ts" generics="T extends { id: string }">
+	import type { Snippet } from 'svelte';
+
+	let {
+		items,
+		selectedId = $bindable(null),
+		hoveredId = $bindable(null),
+		activeItem = $bindable(undefined),
+		onSelect,
+		onHover,
+		color,
+		tileColor,
+		tile
+	}: {
+		items: T[];
+		selectedId?: string | null;
+		hoveredId?: string | null;
+		/** The hovered item, or else the selected one. */
+		activeItem?: T | undefined;
+		onSelect?: (id: string | null) => void;
+		onHover?: (id: string | null) => void;
+		color: string;
+		tileColor: string;
+		tile: Snippet<[T, TileProps]>;
+	} = $props();
+
+	let hoveredMetric = $state<MetricKey | null>(null);
+
+	function handleSelect(id: string) {
+		selectedId = selectedId === id ? null : id;
+		onSelect?.(selectedId);
+	}
+
+	function handleHover(id: string | null) {
+		hoveredId = id;
+		if (!id) hoveredMetric = null;
+		onHover?.(id);
+	}
+
+	const handleHoverMetric = (metric: MetricKey | null) => (hoveredMetric = metric);
+
+	$effect(() => {
+		const activeId = hoveredId ?? selectedId;
+		activeItem = items.find((item) => item.id === activeId);
+	});
+</script>
+
+<section class="tile-grid" style:--grid-color={color} style:--tile-color={tileColor}>
+	{#each items as item (item.id)}
+		{@render tile(item, {
+			selected: selectedId === item.id,
+			previewMetric: hoveredId !== item.id ? hoveredMetric : null,
+			onSelect: handleSelect,
+			onHover: handleHover,
+			onHoverMetric: handleHoverMetric
+		})}
+	{/each}
+</section>
+
+<style>
+	.tile-grid {
+		display: grid;
+		grid-auto-rows: var(--item-size);
+		gap: var(--grid-gap);
+		background-color: var(--grid-color);
+
+		--cols: max(1, round(down, (100cqw + var(--grid-gap)) / (var(--item-size) + var(--grid-gap))));
+		width: calc(var(--cols) * var(--item-size) + (var(--cols) - 1) * var(--grid-gap));
+
+		grid-template-columns: repeat(var(--cols), var(--item-size));
+	}
+</style>

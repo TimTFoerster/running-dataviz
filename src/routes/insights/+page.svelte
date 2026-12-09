@@ -2,7 +2,8 @@
 	import Header from '#lib/components/Header.svelte';
 	import DataHeader from '#lib/components/DataHeader.svelte';
 	import { PAGE_COLORS } from '#lib/constants.js';
-	import DataGrid, { type GridItem } from '#lib/components/DataGrid.svelte';
+	import SongsGrid from '#lib/components/SongsGrid.svelte';
+	import type { SongItem } from '#lib/songs.ts';
 	import DataList from '#lib/components/DataList.svelte';
 	import SongDetails from '#lib/components/SongDetails.svelte';
 
@@ -12,7 +13,7 @@
 		'Ø-Pace unter 6:30 min/km; Pace-Verbesserung bis 1:10 min/km.'
 	];
 
-	let activeSong = $state<GridItem | undefined>(undefined);
+	let activeSong = $state<SongItem>();
 </script>
 
 <header>
@@ -26,16 +27,18 @@
 		color={colors.primary}
 	/>
 	<DataList color={colors.primary}>
-		<DataGrid
-			mode="songs"
-			bind:activeItem={activeSong}
+		<SongsGrid
+			filter="paceImprovement"
+			sortBy="paceDelta"
+			limit={12}
+			bind:activeSong
 			color={colors.primary}
 			tileColor={colors.secondary}
 		/>
 	</DataList>
 </main>
 
-<SongDetails {activeSong} ariaLabel="Pace-Differenz des Songs" />
+<SongDetails {activeSong} showComparison ariaLabel="Pace-Differenz des Songs" />
 
 <style>
 	main {

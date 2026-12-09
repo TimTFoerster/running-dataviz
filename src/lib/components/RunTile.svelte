@@ -1,144 +1,78 @@
 <script lang="ts">
-	interface RunData {
-		id: string;
-		label?: string;
-		svg: string;
-		image?: string;
-		hasMusic: boolean;
-		analysis?: {
-			summary: {
-				avg_pace_min_km: number | null;
-				distance_km: number;
-				avg_heart_rate: number;
-				avg_cadence_spm: number;
-				play_count?: number;
-			};
-		};
-	}
-
-	interface MetricRange {
-		min: number;
-		max: number;
-	}
-
-	type MetricKey = 'pace' | 'distance' | 'heartRate' | 'cadence';
-	const metricKeys: MetricKey[] = ['pace', 'distance', 'heartRate', 'cadence'];
-
-	function getHoveredMetric(target: EventTarget | null): MetricKey | null {
-		if (!(target instanceof Element)) return null;
-
-		const key = target.closest<HTMLElement>('[data-metric-key]')?.dataset.metricKey;
-		return metricKeys.find((metricKey) => metricKey === key) ?? null;
-	}
+	import type { RunItem } from '#lib/runs.ts';
+	import type { TileProps } from './TileGrid.svelte';
+	import {
+		METRICS,
+		formatPace,
+		getHoveredMetric,
+		isBest,
+		normalize,
+		type MetricColors,
+		type RunMetricKey,
+		type MetricRange
+	} from '#lib/metrics.ts';
 
 	let {
 		run,
 		metricRanges,
 		metricColors,
-		previewMetric = null,
 		showDistanceBestMarker = true,
-		tileColor = 'var(--green)',
 		selected,
+		previewMetric = null,
 		onSelect,
 		onHover,
 		onHoverMetric
-	}: {
-		run: RunData;
-		previewMetric?: MetricKey | null;
-		metricColors: {
-			pace: string;
-			distance: string;
-			heartRate: string;
-			cadence: string;
-		};
+	}: TileProps & {
+		run: RunItem;
+		metricRanges: Record<RunMetricKey, MetricRange>;
+		metricColors: MetricColors;
 		showDistanceBestMarker?: boolean;
-		tileColor?: string;
-		metricRanges: {
-			avg_pace_min_km: MetricRange;
-			distance_km: MetricRange;
-			avg_heart_rate: MetricRange;
-			avg_cadence_spm: MetricRange;
-		};
-		selected: boolean;
-		onSelect: (id: string) => void;
-		onHover: (id: string | null) => void;
-		onHoverMetric: (metric: MetricKey | null) => void;
 	} = $props();
 
-	const meterHeight = (value: number | null, range: MetricRange, inverted = false) => {
-		if (value === null) return 20;
-
-		const normalized = range.max === range.min ? 1 : (value - range.min) / (range.max - range.min);
-		const relativeHeight = inverted ? 1 - normalized : normalized;
-		return 20 + Math.max(0, Math.min(1, relativeHeight)) * 80;
-	};
-
-	const isBest = (value: number | null, range: MetricRange, inverted = false) =>
-		value !== null && range.min !== range.max && value === (inverted ? range.min : range.max);
+	const meterHeight = (value: number | null, key: RunMetricKey) =>
+		value === null ? 20 : 20 + normalize(value, metricRanges[key], METRICS[key].inverted) * 80;
 
 	const metrics = $derived.by(() => {
-		if (!run.analysis) return [];
+		const { pace, distance, heartRate, cadence } = run.summary;
+		const formattedPace = formatPace(pace);
+		const values: Record<RunMetricKey, { value: number | null; display: string; accessible: string }> =
+			{
+				pace: {
+					value: pace,
+					display: formattedPace,
+					accessible: pace === null ? 'nicht verfügbar' : `${formattedPace} min/km`
+				},
+				distance: {
+					value: distance,
+					display: distance.toFixed(1).replace('.', ','),
+					accessible: `${distance.toFixed(1)} Kilometer`
+				},
+				heartRate: {
+					value: heartRate,
+					display: `${Math.round(heartRate)}`,
+					accessible: `${Math.round(heartRate)} bpm`
+				},
+				cadence: {
+					value: cadence,
+					display: `${Math.round(cadence)}`,
+					accessible: `${Math.round(cadence)} Schritte pro Minute`
+				}
+			};
 
-		const summary = run.analysis.summary;
-		const playCount = summary.play_count;
-		const paceSeconds =
-			summary.avg_pace_min_km === null ? null : Math.round(summary.avg_pace_min_km * 60);
-		const pace =
-			paceSeconds === null
-				? '–'
-				: `${Math.floor(paceSeconds / 60)}:${String(paceSeconds % 60).padStart(2, '0')}`;
-
-		return [
-			{
-				key: 'pace',
-				label: 'Pace',
-				value: pace,
-				accessibleValue: paceSeconds === null ? 'nicht verfügbar' : `${pace} min/km`,
-				icon: 'speed',
-				height: meterHeight(summary.avg_pace_min_km, metricRanges.avg_pace_min_km, true),
-				isBest: isBest(summary.avg_pace_min_km, metricRanges.avg_pace_min_km, true),
-				color: metricColors.pace
-			},
-			{
-				key: 'distance',
-				label: playCount === undefined ? 'Distanz' : 'Wiedergaben',
-				value:
-					playCount === undefined
-						? summary.distance_km.toFixed(1).replace('.', ',')
-						: `${playCount}`,
-				accessibleValue:
-					playCount === undefined
-						? `${summary.distance_km.toFixed(1)} Kilometer`
-						: `${playCount} ${playCount === 1 ? 'Wiedergabe' : 'Wiedergaben'}`,
-				icon: playCount === undefined ? 'route' : 'play_arrow',
-				height: meterHeight(playCount ?? summary.distance_km, metricRanges.distance_km),
-				isBest:
-					playCount === undefined
-						? showDistanceBestMarker && isBest(summary.distance_km, metricRanges.distance_km)
-						: isBest(playCount, metricRanges.distance_km),
-				color: metricColors.distance
-			},
-			{
-				key: 'heartRate',
-				label: 'Puls',
-				value: `${Math.round(summary.avg_heart_rate)}`,
-				accessibleValue: `${Math.round(summary.avg_heart_rate)} bpm`,
-				icon: 'ecg_heart',
-				height: meterHeight(summary.avg_heart_rate, metricRanges.avg_heart_rate),
-				isBest: isBest(summary.avg_heart_rate, metricRanges.avg_heart_rate),
-				color: metricColors.heartRate
-			},
-			{
-				key: 'cadence',
-				label: 'Kadenz',
-				value: `${Math.round(summary.avg_cadence_spm)}`,
-				accessibleValue: `${Math.round(summary.avg_cadence_spm)} Schritte pro Minute`,
-				icon: 'steps',
-				height: meterHeight(summary.avg_cadence_spm, metricRanges.avg_cadence_spm),
-				isBest: isBest(summary.avg_cadence_spm, metricRanges.avg_cadence_spm),
-				color: metricColors.cadence
-			}
-		];
+		return (Object.keys(values) as RunMetricKey[]).map((key) => {
+			const { value, display, accessible } = values[key];
+			const best = isBest(value, metricRanges[key], METRICS[key].inverted);
+			return {
+				key,
+				label: METRICS[key].label,
+				icon: METRICS[key].icon,
+				value: display,
+				accessibleValue: accessible,
+				height: meterHeight(value, key),
+				isBest: key === 'distance' ? showDistanceBestMarker && best : best,
+				color: metricColors[key]
+			};
+		});
 	});
 
 	const bestMetrics = $derived(metrics.filter((metric) => metric.isBest));
@@ -149,7 +83,7 @@
 	class="run-tile"
 	class:selected
 	class:metric-preview={previewMetric !== null}
-	aria-label={`${run.label ?? `Lauf ${run.id}`}${metrics.length > 0 ? `: ${metrics.map((metric) => `${metric.label} ${metric.accessibleValue}`).join(', ')}` : ''}${selected ? ', ausgewählt' : ''}`}
+	aria-label={`${run.label}: ${metrics.map((metric) => `${metric.label} ${metric.accessibleValue}`).join(', ')}${selected ? ', ausgewählt' : ''}`}
 	aria-pressed={selected}
 	onclick={() => onSelect(run.id)}
 	onpointerenter={() => onHover(run.id)}
@@ -157,14 +91,9 @@
 	onpointerleave={() => onHover(null)}
 	onfocus={() => onHover(run.id)}
 	onblur={() => onHover(null)}
-	style:--tile-color={tileColor}
 >
 	<div class="track">
-		{#if run.image}
-			<img src={run.image} alt="" loading="lazy" decoding="async" />
-		{:else}
-			{@html run.svg}
-		{/if}
+		{@html run.svg}
 	</div>
 
 	<div class="overlay">
@@ -243,13 +172,6 @@
 	.track {
 		width: 100%;
 		height: 100%;
-	}
-
-	.track img {
-		display: block;
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
 	}
 
 	.track :global(.route-svg) {

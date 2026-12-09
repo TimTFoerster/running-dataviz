@@ -1,9 +1,11 @@
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
+import { songTimelines } from './vite/songTimelines.js';
 
 export default defineConfig({
 	plugins: [
+		songTimelines(new URL('./src/lib/assets/data/song_plays.json', import.meta.url)),
 		sveltekit({
 			compilerOptions: {
 				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.

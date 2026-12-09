@@ -1,38 +1,21 @@
 <script lang="ts">
-	interface SongContext {
-		location: string;
-		activity: string;
-		startTime: string;
-	}
-
-	interface SongDetailsData {
-		label: string;
-		artist: string;
-		genre: string;
-		analysis?: {
-			summary?: {
-				avg_pace_min_km?: number | null;
-			};
-		};
-		avgPreviousPace?: number | null;
-		avgPaceDelta?: number | null;
-		comparisonCount?: number;
-		playCount?: number;
-		runCount?: number;
-		contexts: SongContext[];
-	}
+	import type { SongItem } from '#lib/songs.ts';
+	import { formatPace as formatPaceValue } from '#lib/metrics.ts';
 
 	let {
 		activeSong,
 		showPace = true,
+		showComparison = false,
 		showAverageNote = true,
 		emptyTitle = 'Pace und Musik',
 		emptyMessage = 'Bewege die Maus über einen Song, um seine Werte zu sehen.',
 		ariaLabel = 'Song-Details',
 		width = '38rem'
 	}: {
-		activeSong: SongDetailsData | undefined;
+		activeSong: SongItem | undefined;
 		showPace?: boolean;
+		/** Show the pace compared to the songs played before (instead of the overall average). */
+		showComparison?: boolean;
 		showAverageNote?: boolean;
 		emptyTitle?: string;
 		emptyMessage?: string;
@@ -48,13 +31,8 @@
 		return `-${minutes}:${seconds} min/km`;
 	}
 
-	function formatPace(paceMinPerKm: number | null) {
-		if (paceMinPerKm === null) return '–';
-		const totalSeconds = Math.round(paceMinPerKm * 60);
-		const minutes = Math.floor(totalSeconds / 60);
-		const seconds = String(totalSeconds % 60).padStart(2, '0');
-		return `${minutes}:${seconds} min/km`;
-	}
+	const formatPace = (paceMinPerKm: number | null) =>
+		paceMinPerKm === null ? '–' : `${formatPaceValue(paceMinPerKm)} min/km`;
 
 	function formatDateTime(value: string) {
 		const date = new Intl.DateTimeFormat('de-DE', {
@@ -76,23 +54,21 @@
 		{#if activeSong.genre}
 			<p class="genre">{activeSong.genre}</p>
 		{/if}
-		{#if showPace && activeSong.analysis?.summary?.avg_pace_min_km !== undefined}
+		{#if showPace && showComparison}
+			<p class="pace-average">Ø Song-Pace: {formatPace(activeSong.comparison.pace)}</p>
 			<p class="pace-average">
-				Ø Song-Pace: {formatPace(activeSong.analysis.summary.avg_pace_min_km)}
+				Ø Pace vorheriger Songs: {formatPace(activeSong.comparison.previousPace)}
 			</p>
+			<p class="pace-delta">{formatPaceDelta(activeSong.comparison.paceDelta)}</p>
+		{:else if showPace}
+			<p class="pace-average">Ø Song-Pace: {formatPace(activeSong.summary.pace)}</p>
 		{/if}
-		{#if showPace && activeSong.avgPreviousPace !== undefined}
-			<p class="pace-average">Ø Pace vorheriger Songs: {formatPace(activeSong.avgPreviousPace)}</p>
-		{/if}
-		{#if showPace && activeSong.avgPaceDelta !== undefined}
-			<p class="pace-delta">{formatPaceDelta(activeSong.avgPaceDelta)}</p>
-		{/if}
-		{#if showAverageNote && activeSong.comparisonCount !== undefined}
+		{#if showAverageNote && showComparison}
 			<p class="average-note">
-				Vergleich aus {activeSong.comparisonCount}
-				{activeSong.comparisonCount === 1 ? 'Wiedergabepaar' : 'Wiedergabepaaren'}.
+				Vergleich aus {activeSong.comparison.count}
+				{activeSong.comparison.count === 1 ? 'Wiedergabepaar' : 'Wiedergabepaaren'}.
 			</p>
-		{:else if showAverageNote && activeSong.playCount !== undefined && activeSong.runCount !== undefined}
+		{:else if showAverageNote}
 			<p class="average-note">
 				{activeSong.playCount}
 				{activeSong.playCount === 1 ? 'Wiedergabe' : 'Wiedergaben'} in

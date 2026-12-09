@@ -1,0 +1,98 @@
+<script lang="ts">
+	import TileGrid from './TileGrid.svelte';
+	import SongTile, { SONG_METRIC_KEYS, type SongMetricKey } from './SongTile.svelte';
+	import { allSongs, SONG_FILTERS, type SongFilter, type SongItem } from '#lib/songs.ts';
+	import {
+		getMetricColors,
+		getRange,
+		sortAndLimit,
+		type MetricRange,
+		type SortDirection
+	} from '#lib/metrics.ts';
+
+	type SortKey = 'label' | 'playCount' | 'paceDelta' | SongMetricKey;
+	type TimelineMetricKey = Exclude<SongMetricKey, 'bpm'>;
+	const TIMELINE_METRIC_KEYS: TimelineMetricKey[] = ['pace', 'heartRate', 'cadence'];
+
+	/** Share of extreme timeline values ignored when scaling the lines. */
+	const RANGE_TRIM = 0.02;
+
+	let {
+		filter = 'played',
+		songs,
+		selectedId = $bindable(null),
+		hoveredId = $bindable(null),
+		activeSong = $bindable(undefined),
+		color = 'var(--blue)',
+		tileColor = 'var(--green)',
+		sortBy = 'pace',
+		sortDirection = 'asc',
+		limit = null,
+		metrics = SONG_METRIC_KEYS
+	}: {
+		/** Which songs to show (see SONG_FILTERS); ignored when `songs` is given. */
+		filter?: SongFilter;
+		songs?: SongItem[];
+		selectedId?: string | null;
+		hoveredId?: string | null;
+		/** The hovered song, or else the selected one. */
+		activeSong?: SongItem | undefined;
+		color?: string;
+		tileColor?: string;
+		sortBy?: SortKey | null;
+		sortDirection?: SortDirection;
+		limit?: number | null;
+		/** Metrics shown on each tile, e.g. ['pace'] or ['pace', 'heartRate']. Defaults to all. */
+		metrics?: SongMetricKey[];
+	} = $props();
+
+	const sourceSongs = $derived(songs ?? allSongs.filter(SONG_FILTERS[filter]));
+
+	function getSortValue(song: SongItem, key: SortKey) {
+		if (key === 'label') return song.label;
+		if (key === 'playCount') return song.playCount;
+		if (key === 'paceDelta') return song.comparison.paceDelta;
+		return song.summary[key];
+	}
+
+	const visibleSongs = $derived(
+		sortAndLimit(
+			sourceSongs,
+			sortBy && ((song) => getSortValue(song, sortBy)),
+			sortDirection,
+			limit
+		)
+	);
+
+	// One scale per metric over the shown songs, so the lines can be compared between tiles.
+	// The song's BPM is drawn on the cadence scale, so beat and steps can be compared directly.
+	const timelineRanges = $derived.by(() => {
+		const timelines = visibleSongs.flatMap((song) => (song.timeline ? [song.timeline] : []));
+		if (timelines.length === 0) return null;
+		const ranges = Object.fromEntries(
+			TIMELINE_METRIC_KEYS.map((key) => [
+				key,
+				getRange(
+					timelines.flatMap((timeline) => timeline[key]),
+					RANGE_TRIM
+				)
+			])
+		) as Record<TimelineMetricKey, MetricRange>;
+		return { ...ranges, bpm: ranges.cadence };
+	});
+
+	const metricColors = $derived(getMetricColors([color, tileColor]));
+</script>
+
+<TileGrid
+	items={visibleSongs}
+	bind:selectedId
+	bind:hoveredId
+	bind:activeItem={activeSong}
+	{color}
+	{tileColor}
+>
+	{#snippet tile(song, tileProps)}
+		<SongTile {song} {timelineRanges} {metricColors} metricKeys={metrics} {...tileProps} />
+	{/snippet}
+</TileGrid>
