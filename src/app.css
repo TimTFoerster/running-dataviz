@@ -84,9 +84,9 @@ p {
 }
 
 ::-webkit-scrollbar-thumb {
-	background: var(--violet);
+	background: var(--silver);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-	background: var(--violet);
+	background: var(--silver);
 }

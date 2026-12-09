@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+    import { PAGE_COLORS } from '#lib/constants.js';
 
 	let {
 		children,
@@ -22,5 +23,7 @@
 		background-color: var(--list-color);
         color: var(--light);
         padding: 1rem;
+        height: 100vh;
+        overflow-y: scroll;
 	}
 </style>

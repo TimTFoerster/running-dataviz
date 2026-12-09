@@ -50,7 +50,7 @@
 	<Header />
 </header>
 
-<main style:--page-primary={colors.primary}>
+<main style:--page-primary={colors.primary} style:--page-secondary={colors.secondary}>
     <!-- <section class="overview" aria-labelledby="page-title">
         <div class="overview-copy">
             <p class="eyebrow">im Olympiapark München</p>
@@ -69,7 +69,7 @@
         hasImage={true}
     />
 
-    <DataList>
+    <DataList color={colors.primary}>
         <div class="stats" aria-label="Zusammenfassung">
             <div><strong>{Math.round(totalDistanceKm)}</strong><span>km gelaufen</span></div>
             <div>
@@ -139,5 +139,4 @@
         flex-direction: column;
         gap:8px;
     }
-
 </style>

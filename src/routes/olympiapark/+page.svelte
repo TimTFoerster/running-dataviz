@@ -7,6 +7,7 @@
 	import SongsList from '#lib/components/SongsList.svelte';
 	import runsAnalysis from '#lib/assets/data/runs_analysis.json';
 	import { runTracks } from '#lib/runTracks.ts';
+	import DataList from '#lib/components/DataList.svelte';
 
 	const subtitles = [
 		'Alle Läufe, die ich im und um den Olympia-park gemacht habe.',
@@ -45,13 +46,15 @@
 		{activeRunId}
 		hasImage={true}
 	/>
-	<DataGrid
-		{selectedRunId}
-		onSelectRun={toggleSelectedRun}
-		onHoverRun={setHoveredRun}
-		color={colors.primary}
-		tileColor={colors.secondary}
-	/>
+    <DataList color={colors.primary}>
+        <DataGrid
+            {selectedRunId}
+            onSelectRun={toggleSelectedRun}
+            onHoverRun={setHoveredRun}
+            color={colors.primary}
+            tileColor={colors.secondary}
+        />
+    </DataList>
 </main>
 
 <SongsList

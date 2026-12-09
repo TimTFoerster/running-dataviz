@@ -160,12 +160,9 @@
 <style>
 	.runs-grid {
 		display: grid;
-        height: 100vh;
         width: fit-content;
         max-width: 100%;
-        padding: 1rem 0;
-        overflow-y: scroll;
-		grid-template-columns: repeat(auto-fit, var(--item-size));
+		grid-template-columns: repeat(max(3, auto-fit), var(--item-size));
 		grid-auto-rows: var(--item-size);
 		gap: var(--grid-gap);
 		background-color: var(--grid-color);
