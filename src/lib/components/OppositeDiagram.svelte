@@ -6,6 +6,8 @@
 
 	interface SongPlay {
 		track_id: string;
+		track_name: string;
+		artist: string;
 		skipped: boolean;
 		energy: number | null;
 		run_avg_pace_min_km: number | null;
@@ -18,6 +20,8 @@
 
 	interface SongPoint {
 		id: string;
+		label: string;
+		artist: string;
 		energy: number;
 		pace: number;
 		color: string;
@@ -33,14 +37,23 @@
 		id = 'opposite-diagram',
 		title = 'Song-Energie',
         description = 'Jeder Punkt steht für einen im Training gehörten Song.',
-		songCount = $bindable(0)
-	}: { id?: string; title?: string; description?: string; songCount?: number } = $props();
+		songCount = $bindable(0),
+		onHoverSong = () => {}
+	}: {
+		id?: string;
+		title?: string;
+		description?: string;
+		songCount?: number;
+		onHoverSong?: (songId: string | null) => void;
+	} = $props();
 
 	const firstSongIds = new Set<string>();
 	const lastSongIds = new Set<string>();
 	const songData = new Map<
 		string,
 		{
+			label: string;
+			artist: string;
 			energyValues: number[];
 			paceValues: number[];
 			hasCompletedPlay: boolean;
@@ -61,6 +74,8 @@
 			seenInRun.add(song.track_id);
 
 			const entry = songData.get(song.track_id) ?? {
+				label: song.track_name,
+				artist: song.artist,
 				energyValues: [],
 				paceValues: [],
 				hasCompletedPlay: false
@@ -90,6 +105,8 @@
 				? null
 				: {
 						id,
+						label: song.label,
+						artist: song.artist,
 						energy,
 						pace,
 						color: firstSongIds.has(id)
@@ -198,6 +215,13 @@
 					r="4.2"
 					fill={song.color}
 					class="song-dot"
+					tabindex="0"
+					role="button"
+					aria-label={`Songdetails für ${song.label} von ${song.artist} anzeigen`}
+					onpointerenter={() => onHoverSong(song.id)}
+					onpointerleave={() => onHoverSong(null)}
+					onfocus={() => onHoverSong(song.id)}
+					onblur={() => onHoverSong(null)}
 				/>
 			{/each}
 		</svg>

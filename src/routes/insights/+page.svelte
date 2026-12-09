@@ -5,6 +5,7 @@
 	import DataGrid from '#lib/components/DataGrid.svelte';
 	import runsAnalysis from '#lib/assets/data/runs_analysis.json';
     import DataList from '#lib/components/DataList.svelte';
+	import SongDetails from '#lib/components/SongDetails.svelte';
 
 	interface SongPlay {
 		track_id: string;
@@ -133,18 +134,6 @@
 			});
 	}
 
-	function formatDateTime(value: string) {
-		const date = new Intl.DateTimeFormat('de-DE', {
-			dateStyle: 'long',
-			timeZone: 'Europe/Berlin'
-		}).format(new Date(value));
-		const time = new Intl.DateTimeFormat('de-DE', {
-			timeStyle: 'short',
-			timeZone: 'Europe/Berlin'
-		}).format(new Date(value));
-		return `${date} · ${time} Uhr`;
-	}
-
 	const songTiles: SongTile[] = [...songsById.entries()]
 		.map(([id, { firstPlay, plays, runIds }]) => {
 			const completedPlays = plays.filter((play) => !play.skipped);
@@ -203,22 +192,6 @@
 		)
 		.slice(0, 12);
 
-	function formatPaceDelta(deltaSecondsPerKm: number | null) {
-		if (deltaSecondsPerKm === null) return '–';
-		const totalSeconds = Math.round(Math.abs(deltaSecondsPerKm));
-		const minutes = Math.floor(totalSeconds / 60);
-		const seconds = String(totalSeconds % 60).padStart(2, '0');
-		return `-${minutes}:${seconds} min/km`;
-	}
-
-	function formatPace(paceMinPerKm: number | null) {
-		if (paceMinPerKm === null) return '–';
-		const totalSeconds = Math.round(paceMinPerKm * 60);
-		const minutes = Math.floor(totalSeconds / 60);
-		const seconds = String(totalSeconds % 60).padStart(2, '0');
-		return `${minutes}:${seconds} min/km`;
-	}
-
 	let selectedSongId = $state<string | null>(null);
 	let hoveredSongId = $state<string | null>(null);
 	const activeSongId = $derived(hoveredSongId ?? selectedSongId);
@@ -251,38 +224,7 @@
     </DataList>
 </main>
 
-<aside class="aside-right insights-aside" aria-label="Pace-Differenz des Songs">
-	{#if activeSong}
-		<h2>{activeSong.label}</h2>
-		<p class="artist">{activeSong.artist}</p>
-		{#if activeSong.genre}
-			<p class="genre">{activeSong.genre}</p>
-		{/if}
-		<p class="pace-average">
-			Ø Song-Pace: {formatPace(activeSong.analysis.summary.avg_pace_min_km)}
-		</p>
-		<p class="pace-average">
-			Ø Pace vorheriger Songs: {formatPace(activeSong.avgPreviousPace)}
-		</p>
-		<p class="pace-delta">{formatPaceDelta(activeSong.avgPaceDelta)}</p>
-		<p class="average-note">
-			Vergleich aus {activeSong.comparisonCount}
-			{activeSong.comparisonCount === 1 ? 'Wiedergabepaar' : 'Wiedergabepaaren'}.
-		</p>
-		<h3 class="contexts-heading">Gehört bei</h3>
-		<ul class="song-contexts">
-			{#each activeSong.contexts as context, index (`${context.startTime}-${index}`)}
-				<li>
-					<span>{context.location} · {context.activity}</span>
-					<span>{formatDateTime(context.startTime)}</span>
-				</li>
-			{/each}
-		</ul>
-	{:else}
-		<h2>Pace und Musik</h2>
-		<p class="average-note">Bewege die Maus über einen Song, um seine Werte zu sehen.</p>
-	{/if}
-</aside>
+<SongDetails {activeSong} ariaLabel="Pace-Differenz des Songs" />
 
 <style>
 	main {
@@ -294,54 +236,4 @@
         width: 100%;
 	}
 
-	.insights-aside {
-		height: 100vh;
-        padding: 1rem;
-        width: 38rem;
-		overflow-y: auto;
-	}
-
-	.artist,
-	.genre,
-	.pace-average,
-	.average-note,
-	.pace-delta {
-		margin: 0 0 0.5rem;
-	}
-
-	.contexts-heading {
-		margin: 1.25rem 0 0.5rem;
-		font-size: 1rem;
-	}
-
-	.song-contexts {
-		display: grid;
-		gap: 0.75rem;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-		font-size: 0.8rem;
-	}
-
-	.song-contexts li,
-	.song-contexts li span {
-		display: block;
-	}
-
-	.song-contexts li span + span {
-		margin-top: 0.15rem;
-	}
-
-	.genre,
-	.average-note {
-		font-size: 0.8rem;
-	}
-
-	.pace-delta {
-		color: var(--dark-green);
-	}
-
-	.average-note {
-		margin-top: 1rem;
-	}
 </style>
