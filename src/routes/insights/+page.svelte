@@ -4,7 +4,7 @@
 	import { PAGE_COLORS } from '#lib/constants.js';
 	import DataGrid from '#lib/components/DataGrid.svelte';
 	import runsAnalysis from '#lib/assets/data/runs_analysis.json';
-    import DataList from '#lib/components/DataList.svelte';
+	import DataList from '#lib/components/DataList.svelte';
 	import SongDetails from '#lib/components/SongDetails.svelte';
 
 	interface SongPlay {
@@ -184,13 +184,7 @@
 				song.analysis.summary.avg_pace_min_km < maxAveragePaceMinKm &&
 				song.avgPaceDelta < 0 &&
 				song.avgPaceDelta >= -maxRealisticPaceImprovementSecKm
-		)
-		.sort(
-			(songA, songB) =>
-				(songA.avgPaceDelta ?? 0) - (songB.avgPaceDelta ?? 0) ||
-				songA.label.localeCompare(songB.label)
-		)
-		.slice(0, 12);
+		);
 
 	let selectedSongId = $state<string | null>(null);
 	let hoveredSongId = $state<string | null>(null);
@@ -212,16 +206,19 @@
 		{subtitles}
 		color={colors.primary}
 	/>
-    <DataList color={colors.primary}>
-        <DataGrid
-            runs={songTiles}
-            selectedRunId={selectedSongId}
-            onSelectRun={toggleSelectedSong}
-            onHoverRun={(id) => (hoveredSongId = id)}
-            color={colors.primary}
-            tileColor={colors.secondary}
-        />
-    </DataList>
+	<DataList color={colors.primary}>
+		<DataGrid
+			runs={songTiles}
+			selectedRunId={selectedSongId}
+			onSelectRun={toggleSelectedSong}
+			onHoverRun={(id) => (hoveredSongId = id)}
+			color={colors.primary}
+			tileColor={colors.secondary}
+			sortBy="avgPaceDelta"
+			sortDirection="asc"
+			limit={12}
+		/>
+	</DataList>
 </main>
 
 <SongDetails {activeSong} ariaLabel="Pace-Differenz des Songs" />
@@ -229,11 +226,8 @@
 <style>
 	main {
 		background-color: var(--page-primary);
-
-        display: flex;
-        flex-direction: row;
-
-        width: 100%;
+		display: flex;
+		flex-direction: row;
+		width: 100%;
 	}
-
 </style>

@@ -1,4 +1,3 @@
-<!-- src/routes/olympiapark/+page.svelte -->
 <script lang="ts">
 	import RunTile from './RunTile.svelte';
 	import runsAnalysis from '#lib/assets/data/runs_analysis.json';
@@ -15,7 +14,7 @@
 
 	interface RunAnalysis {
 		run_id: string;
-		start_time: string;
+		start_time?: string;
 		summary: RunMetrics;
 		songs_played?: unknown[];
 	}
@@ -27,9 +26,10 @@
 		image?: string;
 		analysis?: RunAnalysis;
 		hasMusic: boolean;
+		avgPaceDelta?: number | null;
 	}
 
-	type SortKey = 'date' | keyof RunMetrics;
+	type SortKey = 'date' | 'avgPaceDelta' | 'label' | keyof RunMetrics;
 	type SortDirection = 'asc' | 'desc';
 	type MetricKey = 'pace' | 'distance' | 'heartRate' | 'cadence';
 
@@ -76,28 +76,52 @@
 		onHoverRun(id);
 	}
 
-	function getSortValue(run: RunData, key: SortKey): number | null {
-		if (!run.analysis) return null;
+	function getSortValue(item: RunData, key: SortKey): number | string | null {
+		if (key === 'label') {
+			return item.label ?? null;
+		}
+
+		if (key === 'avgPaceDelta') {
+			return typeof item.avgPaceDelta === 'number' && Number.isFinite(item.avgPaceDelta)
+				? item.avgPaceDelta
+				: null;
+		}
+
+		if (!item.analysis) return null;
 
 		if (key === 'date') {
-			const timestamp = Date.parse(run.analysis.start_time);
+			if (!item.analysis.start_time) return null;
+			const timestamp = Date.parse(item.analysis.start_time);
 			return Number.isFinite(timestamp) ? timestamp : null;
 		}
 
-		const value = run.analysis.summary[key];
+		const value = item.analysis.summary[key];
 		return typeof value === 'number' && Number.isFinite(value) ? value : null;
 	}
 
 	const sortedRuns = $derived.by(() => {
 		const orderedRuns = sortBy
-			? [...runs].sort((runA, runB) => {
-					const valueA = getSortValue(runA, sortBy);
-					const valueB = getSortValue(runB, sortBy);
+			? [...runs].sort((itemA, itemB) => {
+					const valueA = getSortValue(itemA, sortBy);
+					const valueB = getSortValue(itemB, sortBy);
 
 					if (valueA === null) return valueB === null ? 0 : 1;
 					if (valueB === null) return -1;
+
 					const direction = sortDirection === 'asc' ? 1 : -1;
-					return (valueA - valueB) * direction;
+
+					if (typeof valueA === 'string' && typeof valueB === 'string') {
+						return valueA.localeCompare(valueB) * direction;
+					}
+
+					const diff = (Number(valueA) - Number(valueB)) * direction;
+					if (diff !== 0) return diff;
+
+					// Tie-breaker by label (useful for songs with equal avgPaceDelta)
+					if (itemA.label && itemB.label) {
+						return itemA.label.localeCompare(itemB.label);
+					}
+					return 0;
 				})
 			: runs;
 
@@ -160,22 +184,22 @@
 <style>
 	.runs-grid {
 		display: grid;
-        /* width: fit-content; */
-       /*  max-width: 100%; */
-		/* grid-template-columns: repeat(auto-fit, var(--item-size)); */
 		grid-auto-rows: var(--item-size);
 		gap: var(--grid-gap);
 		background-color: var(--grid-color);
 
-        /* Calculate how many items + gaps fit inside 100cqw (container width) */
-        --cols: max(
-            1,
-            round(down, (100cqw + var(--grid-gap)) / (var(--item-size) + var(--grid-gap)))
-        );
-        /* Snap the width strictly to the calculated column count */
-        width: calc(var(--cols) * var(--item-size) + (var(--cols) - 1) * var(--grid-gap));
-        
-        grid-template-columns: repeat(var(--cols), var(--item-size));
-	}
+        /* width: fit-content; */
+        /*  max-width: 100%; */
+		/* grid-template-columns: repeat(auto-fit, var(--item-size)); */
 
+		/* Calculate how many items + gaps fit inside 100cqw (container width) */
+		--cols: max(
+			1,
+			round(down, (100cqw + var(--grid-gap)) / (var(--item-size) + var(--grid-gap)))
+		);
+		/* Snap the width strictly to the calculated column count */
+		width: calc(var(--cols) * var(--item-size) + (var(--cols) - 1) * var(--grid-gap));
+
+		grid-template-columns: repeat(var(--cols), var(--item-size));
+	}
 </style>
