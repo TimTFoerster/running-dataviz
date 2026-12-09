@@ -6,6 +6,7 @@
 	import OppositeDiagram from '#lib/components/OppositeDiagram.svelte';
 	import RunsGrid from '#lib/components/RunsGrid.svelte';
     import SongsGrid from '#lib/components/SongsGrid.svelte';
+	import GenreRace from '#lib/components/GenreRace.svelte';
 	import SongsList from '#lib/components/SongsList.svelte';
 	import SongDetails from '#lib/components/SongDetails.svelte';
 	import { PAGE_COLORS } from '#lib/constants.js';
@@ -81,6 +82,13 @@
                 tileColor={colors.secondary}
                 metrics={["pace"]}
             />
+        </div>
+        <div class="diagram-container">
+            <DiagramHeader
+                title="Genre-Rennen"
+                description="Welches Genre habe ich beim Laufen am häufigsten gehört?"
+            />
+            <GenreRace />
         </div>
     </DataList>
 </main>

@@ -20,6 +20,8 @@ export interface SongItem {
 	label: string;
 	artist: string;
 	genre: string;
+	/** Main genre only (no subgenre), e.g. "Rock"; null if unknown. */
+	mainGenre: string | null;
 	image: string;
 	/** Completed (not skipped) plays. */
 	playCount: number;
@@ -116,6 +118,7 @@ function toSongItem(id: string, plays: Play[]): SongItem {
 		label: firstPlay.track_name,
 		artist: firstPlay.artist,
 		genre: formatGenre(firstPlay.genre, firstPlay.subgenre),
+		mainGenre: firstPlay.genre ? capitalizeWords(firstPlay.genre) : null,
 		image: firstPlay.cover_url,
 		playCount: completedPlays.length,
 		runCount: new Set(completedPlays.map((play) => play.run_id)).size,
@@ -163,3 +166,30 @@ export const SONG_FILTERS = {
 } satisfies Record<string, (song: SongItem) => boolean>;
 
 export type SongFilter = keyof typeof SONG_FILTERS;
+
+export interface GenreCount {
+	label: string;
+	count: number;
+}
+
+/**
+ * Completed plays per main genre, most played first. Genres beyond the `top` ones,
+ * and songs without a genre, are summed up as "Other".
+ */
+export function getGenreRanking(top: number, otherLabel = 'Other'): GenreCount[] {
+	const counts = new Map<string | null, number>();
+	for (const song of allSongs) {
+		counts.set(song.mainGenre, (counts.get(song.mainGenre) ?? 0) + song.playCount);
+	}
+
+	const ranked = [...counts]
+		.filter((entry): entry is [string, number] => entry[0] !== null && entry[1] > 0)
+		.sort(([labelA, countA], [labelB, countB]) => countB - countA || labelA.localeCompare(labelB))
+		.map(([label, count]) => ({ label, count }));
+
+	const otherCount =
+		(counts.get(null) ?? 0) + ranked.slice(top).reduce((total, genre) => total + genre.count, 0);
+	return otherCount > 0
+		? [...ranked.slice(0, top), { label: otherLabel, count: otherCount }]
+		: ranked.slice(0, top);
+}
