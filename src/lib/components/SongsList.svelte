@@ -1,10 +1,50 @@
 <script lang="ts">
 	import type { SongPlay } from '#lib/runs.ts';
+	import type { GenreCount } from '#lib/songs.ts';
 	import { formatPace } from '#lib/metrics.ts';
 
-	type Song = Pick<SongPlay, 'track_id' | 'track_name' | 'artist' | 'cover_url'> & {
-		run_avg_pace_min_km?: number | null;
-	};
+	/** One row of the list, whatever it was built from. */
+	interface ListSong {
+		key: string;
+		title: string;
+		artist: string;
+		image: string | null;
+		pace: number | null;
+		playCount: number | null;
+	}
+
+	let {
+		run = null,
+		genre = null
+	}: {
+		/** Run (or lap) whose songs are listed, in the order played, with their pace. */
+		run?: { songs: SongPlay[]; startTime: string } | null;
+		/** Genre whose songs are listed, most played first; takes precedence over `run`. */
+		genre?: GenreCount | null;
+	} = $props();
+
+	const songs = $derived.by((): ListSong[] | null => {
+		if (genre) {
+			return genre.songs.map((song) => ({
+				key: song.id,
+				title: song.label,
+				artist: song.artist,
+				image: song.image,
+				pace: null,
+				playCount: song.playCount
+			}));
+		}
+		return (
+			run?.songs.map((song, index) => ({
+				key: `${song.track_id}-${index}`,
+				title: song.track_name,
+				artist: song.artist,
+				image: song.cover_url,
+				pace: song.run_avg_pace_min_km,
+				playCount: null
+			})) ?? null
+		);
+	});
 
 	const formatPaceDelta = (deltaSecondsPerKm: number) => {
 		const absoluteSeconds = Math.round(Math.abs(deltaSecondsPerKm));
@@ -14,69 +54,55 @@
 		return `${sign}${minutes}:${seconds} min/km`;
 	};
 
-	let {
-		songs,
-		runStartTime
-	}: {
-		/** Songs of the active run; null when no run is active. */
-		songs: Song[] | null;
-		runStartTime: string | null;
-	} = $props();
-
-	function getPaceDelta(song: Song, previousSong?: Song) {
-		const currentPace = song.run_avg_pace_min_km;
-		const previousPace = previousSong?.run_avg_pace_min_km;
-		if (typeof currentPace !== 'number' || typeof previousPace !== 'number') return null;
-		return Math.round(currentPace * 60) - Math.round(previousPace * 60);
+	function getPaceDelta(song: ListSong, previousSong?: ListSong) {
+		if (song.pace === null || typeof previousSong?.pace !== 'number') return null;
+		return Math.round(song.pace * 60) - Math.round(previousSong.pace * 60);
 	}
 
-	const runDate = $derived(
-		runStartTime
-			? new Intl.DateTimeFormat('de-DE', {
-					dateStyle: 'long',
-					timeZone: 'Europe/Berlin'
-				}).format(new Date(runStartTime))
-			: 'Laufdatum'
-	);
-	const runTime = $derived(
-		runStartTime
-			? `${new Intl.DateTimeFormat('de-DE', {
-					timeStyle: 'short',
-					timeZone: 'Europe/Berlin'
-				}).format(new Date(runStartTime))} Uhr`
-			: 'Uhrzeit'
-	);
-	const headingLabel = $derived(`${runDate}, ${runTime}`);
+	const formatInBerlin = (value: string, options: Intl.DateTimeFormatOptions) =>
+		new Intl.DateTimeFormat('de-DE', { ...options, timeZone: 'Europe/Berlin' }).format(
+			new Date(value)
+		);
+
+	const heading = $derived.by(() => {
+		if (genre) {
+			const songCount = genre.songs.length;
+			return {
+				title: genre.label,
+				subtitle: `${songCount} ${songCount === 1 ? 'Song' : 'Songs'} · ${genre.count} ${genre.count === 1 ? 'Wiedergabe' : 'Wiedergaben'}`,
+				ariaLabel: `Songs im Genre ${genre.label}`
+			};
+		}
+		const date = run ? formatInBerlin(run.startTime, { dateStyle: 'long' }) : 'Laufdatum';
+		const time = run ? `${formatInBerlin(run.startTime, { timeStyle: 'short' })} Uhr` : 'Uhrzeit';
+		return { title: date, subtitle: time, ariaLabel: `Songs vom Lauf (${date}, ${time})` };
+	});
 </script>
 
-<aside class="aside-right songs-aside" aria-label={`Songs vom Lauf (${headingLabel})`}>
+<aside class="aside-right songs-aside" aria-label={heading.ariaLabel}>
 	<h2>
-		<span class="run-date">{runDate}</span>
-		<span class="run-time">{runTime}</span>
+		<span class="heading-title">{heading.title}</span>
+		<span class="heading-subtitle">{heading.subtitle}</span>
 	</h2>
 	{#if songs}
 		{#if songs.length > 0}
 			<ul class="songs-list">
-				{#each songs as song, index (`${song.track_id}-${index}`)}
+				{#each songs as song, index (song.key)}
 					{@const paceDeltaSecKm = getPaceDelta(song, songs[index - 1])}
 					<li class="song">
-						{#if song.cover_url}
-							<img
-								class="song-art"
-								src={song.cover_url}
-								alt=""
-								loading="lazy"
-								decoding="async"
-							/>
+						{#if song.image}
+							<img class="song-art" src={song.image} alt="" loading="lazy" decoding="async" />
 						{:else}
 							<span class="song-art" aria-hidden="true"></span>
 						{/if}
 						<span class="song-details">
-							<span class="song-title">{song.track_name}</span>
+							<span class="song-title">{song.title}</span>
 							<span class="song-artist">{song.artist}</span>
-							{#if typeof song.run_avg_pace_min_km === 'number'}
-								<span class="song-pace">
-									<span>Ø {formatPace(song.run_avg_pace_min_km)} min/km</span>
+							{#if song.playCount !== null}
+								<span class="song-meta">{song.playCount}× gehört</span>
+							{:else if song.pace !== null}
+								<span class="song-meta">
+									<span>Ø {formatPace(song.pace)} min/km</span>
 									{#if paceDeltaSecKm !== null}
 										<span
 											class="pace-delta"
@@ -112,8 +138,8 @@
 <style>
 	.songs-aside {
 		height: 100vh;
-        padding: 1rem;
-        width: 35rem;
+		padding: 1rem;
+		width: 35rem;
 		overflow-y: auto;
 	}
 
@@ -121,12 +147,12 @@
 		margin-bottom: 0.75rem;
 	}
 
-	.run-date,
-	.run-time {
+	.heading-title,
+	.heading-subtitle {
 		display: block;
 	}
 
-	.run-time {
+	.heading-subtitle {
 		font-size: 0.75em;
 	}
 
@@ -159,7 +185,7 @@
 		min-width: 0;
 	}
 
-	.song-pace {
+	.song-meta {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;

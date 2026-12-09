@@ -14,6 +14,8 @@
 		lineColor = 'var(--light)',
 		partColors = ['var(--blue)', 'var(--green)', 'var(--yellow)'],
 		restColor = 'var(--silver)',
+		showSubgenres = true,
+		activeGenre = $bindable(undefined),
 		startLabel = 'Rennen starten',
 		restartLabel = 'Nochmal starten'
 	}: {
@@ -29,6 +31,10 @@
 		partColors?: string[];
 		/** Color of the summed-up remaining subgenres. */
 		restColor?: string;
+		/** Reveal a genre's subgenres when hovering its bar after the race. */
+		showSubgenres?: boolean;
+		/** The hovered (or focused) genre; only set once the race has finished. */
+		activeGenre?: GenreCount | undefined;
 		startLabel?: string;
 		restartLabel?: string;
 	} = $props();
@@ -41,9 +47,29 @@
 	let positions = $state<number[]>([]);
 	let status = $state<'ready' | 'running' | 'finished'>('ready');
 	let frame: number | undefined;
-	/** Lane whose subgenres are shown; only once the race is over. */
-	let expandedIndex = $state<number | null>(null);
-	const canExpand = $derived(status === 'finished');
+	let hoveredIndex = $state<number | null>(null);
+	let selectedIndex = $state<number | null>(null);
+	/** Lanes can be hovered and selected only once the race is over, so nothing is given away early. */
+	const isInteractive = $derived(status === 'finished');
+	const canExpand = $derived(showSubgenres && isInteractive);
+
+	function toggleSelected(index: number) {
+		if (!isInteractive) return;
+		selectedIndex = selectedIndex === index ? null : index;
+	}
+
+	function handleKeydown(event: KeyboardEvent, index: number) {
+		if (event.key !== 'Enter' && event.key !== ' ') return;
+		event.preventDefault();
+		toggleSelected(index);
+	}
+
+	// The hovered genre, or else the selected one. A lane already under the pointer when the
+	// race ends counts as hovered.
+	$effect(() => {
+		const index = hoveredIndex ?? selectedIndex;
+		activeGenre = isInteractive && index !== null ? genres[index] : undefined;
+	});
 
 	const partColor = (part: GenreCount['parts'][number], index: number) =>
 		part.isRest ? restColor : partColors[index % partColors.length];
@@ -55,7 +81,7 @@
 
 	function startRace() {
 		if (frame !== undefined) cancelAnimationFrame(frame);
-		expandedIndex = null;
+		selectedIndex = null;
 		const targets = genres.map((genre) => genre.count / maxCount);
 
 		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -103,21 +129,27 @@
 	style:--count-digits={countDigits}
 	style:--runner-icon={`url("${runnerIcon}")`}
 >
-	<div class="track" role="list" aria-label="Song-Wiedergaben pro Genre">
+	<div class="track" role="group" aria-label="Song-Wiedergaben pro Genre">
 		<div class="edge" aria-hidden="true"></div>
 		{#each genres as genre, index (genre.label)}
-			{@const expanded = canExpand && expandedIndex === index}
-			<!-- svelte-ignore a11y_no_noninteractive_tabindex: focus reveals the subgenres -->
+			{@const selected = isInteractive && selectedIndex === index}
+			{@const expanded = canExpand && (hoveredIndex === index || selected)}
 			<div
 				class="lane"
 				class:expanded
-				role="listitem"
-				tabindex={canExpand ? 0 : undefined}
+				class:selected
+				class:interactive={isInteractive}
+				role="button"
+				tabindex={isInteractive ? 0 : undefined}
+				aria-pressed={selected}
+				aria-disabled={!isInteractive}
 				aria-label={`${genre.label}: ${genre.count} ${genre.count === 1 ? 'Wiedergabe' : 'Wiedergaben'}${canExpand ? ` (${describeParts(genre)})` : ''}`}
-				onpointerenter={() => (expandedIndex = index)}
-				onpointerleave={() => (expandedIndex = null)}
-				onfocus={() => (expandedIndex = index)}
-				onblur={() => (expandedIndex = null)}
+				onclick={() => toggleSelected(index)}
+				onkeydown={(event) => handleKeydown(event, index)}
+				onpointerenter={() => (hoveredIndex = index)}
+				onpointerleave={() => (hoveredIndex = null)}
+				onfocus={() => (hoveredIndex = index)}
+				onblur={() => (hoveredIndex = null)}
 			>
 				<div class="label">{genre.label}</div>
 				<div class="course">
@@ -132,7 +164,7 @@
 										style:flex-grow={part.count}
 										title={`${part.label}: ${part.count}`}
 									>
-										<span class="part-label">{part.label}</span>
+										<span class="part-label" style:--chars={part.label.length}>{part.label}</span>
 									</span>
 								{/each}
 							</div>
@@ -268,7 +300,12 @@
 		opacity: 0;
 	}
 
-	.lane:focus-visible {
+	.lane.interactive {
+		cursor: pointer;
+	}
+
+	.lane:focus-visible,
+	.lane.selected {
 		outline: 3px solid var(--line-color);
 		outline-offset: -3px;
 		z-index: 1;
@@ -289,22 +326,25 @@
 
 	.part {
 		display: flex;
-		/* At least as wide as its label; the remaining space is shared by play count. */
-		flex-basis: auto;
-		flex-shrink: 1;
+		/* Width proportional to play count (flex-grow); the label scales to fit it. */
+		flex-basis: 0;
+		container-type: inline-size;
 		align-items: center;
 		justify-content: center;
 		min-width: 0;
-		padding: 0 var(--inset);
 		background: var(--part-color);
 		color: var(--dark);
-		font-size: calc(var(--lane-height) * 0.33);
+		font-size: calc(var(--lane-height) * 0.46);
 		line-height: 1;
 	}
 
 	.part-label {
-		overflow: hidden;
-		text-overflow: ellipsis;
+		/* Padding lives here, so it doesn't add to the segment widths. */
+		max-width: 100%;
+		padding: 0 calc(var(--inset) / 2);
+		/* Full size if it fits, else shrink to the segment width (an average character is
+		   about 0.6em wide; 0.65em leaves some margin for wide letters). */
+		font-size: min(1em, calc((100cqi - var(--inset)) / (var(--chars) * 0.65)));
 		white-space: nowrap;
 	}
 

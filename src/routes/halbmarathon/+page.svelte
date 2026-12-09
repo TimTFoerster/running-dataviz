@@ -42,10 +42,7 @@
     </DataList>
 </main>
 
-<SongsList
-	songs={activeLap?.songs ?? halfMarathon.songs}
-	runStartTime={activeLap?.startTime ?? halfMarathon.startTime}
-/>
+<SongsList run={activeLap ?? halfMarathon} />
 
 <style>
 	main {

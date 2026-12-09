@@ -35,7 +35,7 @@
     </DataList>
 </main>
 
-<SongsList songs={activeRun?.songs ?? null} runStartTime={activeRun?.startTime ?? null} />
+<SongsList run={activeRun} />
 
 <style>
 	main {

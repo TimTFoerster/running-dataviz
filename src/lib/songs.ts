@@ -1,4 +1,5 @@
 import songTimelines from 'virtual:song-timelines';
+import { shortSubgenre } from '#lib/genres.ts';
 import { runsAnalysis, HALF_MARATHON_RUN_ID, type SongPlay } from '#lib/runs.ts';
 
 export interface SongContext {
@@ -22,7 +23,7 @@ export interface SongItem {
 	genre: string;
 	/** Main genre only (no subgenre), e.g. "Rock"; null if unknown. */
 	mainGenre: string | null;
-	/** Subgenre only, e.g. "Alternative Rock"; null if unknown. */
+	/** Short subgenre name without the main genre, e.g. "Alternative" (see shortSubgenre). */
 	subgenre: string | null;
 	image: string;
 	/** Completed (not skipped) plays. */
@@ -121,7 +122,7 @@ function toSongItem(id: string, plays: Play[]): SongItem {
 		artist: firstPlay.artist,
 		genre: formatGenre(firstPlay.genre, firstPlay.subgenre),
 		mainGenre: firstPlay.genre ? capitalizeWords(firstPlay.genre) : null,
-		subgenre: firstPlay.subgenre ? capitalizeWords(firstPlay.subgenre) : null,
+		subgenre: shortSubgenre(firstPlay.genre, firstPlay.subgenre),
 		image: firstPlay.cover_url,
 		playCount: completedPlays.length,
 		runCount: new Set(completedPlays.map((play) => play.run_id)).size,
@@ -178,7 +179,12 @@ export interface GenreCount {
 	 * labelled `restLabel`. For "Other", these are the genres summed up in it.
 	 */
 	parts: { label: string; count: number; isRest?: boolean }[];
+	/** The genre's songs, most played first. */
+	songs: SongItem[];
 }
+
+const byPlayCount = (songA: SongItem, songB: SongItem) =>
+	songB.playCount - songA.playCount || songA.label.localeCompare(songB.label);
 
 type Tally = Map<string | null, number>;
 
@@ -211,9 +217,11 @@ export function getGenreRanking(
 ): GenreCount[] {
 	const counts: Tally = new Map();
 	const subgenres = new Map<string | null, Tally>();
+	const songsByGenre = new Map<string | null, SongItem[]>();
 	for (const song of allSongs) {
 		if (song.playCount === 0) continue;
 		addTo(counts, song.mainGenre, song.playCount);
+		songsByGenre.set(song.mainGenre, [...(songsByGenre.get(song.mainGenre) ?? []), song]);
 		const genreSubgenres = subgenres.get(song.mainGenre) ?? new Map();
 		addTo(genreSubgenres, song.subgenre, song.playCount);
 		subgenres.set(song.mainGenre, genreSubgenres);
@@ -222,17 +230,26 @@ export function getGenreRanking(
 	const ranked = rank(counts);
 	const genres = ranked.slice(0, top).map((genre) => ({
 		...genre,
-		parts: toParts(subgenres.get(genre.label) ?? new Map(), topParts, restLabel)
+		parts: toParts(subgenres.get(genre.label) ?? new Map(), topParts, restLabel),
+		songs: (songsByGenre.get(genre.label) ?? []).sort(byPlayCount)
 	}));
 
 	const otherGenres: Tally = new Map(ranked.slice(top).map((genre) => [genre.label, genre.count]));
 	addTo(otherGenres, null, counts.get(null) ?? 0);
 	const otherCount = [...otherGenres.values()].reduce((sum, count) => sum + count, 0);
+	const otherSongs = [...otherGenres.keys()]
+		.flatMap((genre) => songsByGenre.get(genre) ?? [])
+		.sort(byPlayCount);
 
 	return otherCount > 0
 		? [
 				...genres,
-				{ label: otherLabel, count: otherCount, parts: toParts(otherGenres, topParts, restLabel) }
+				{
+					label: otherLabel,
+					count: otherCount,
+					parts: toParts(otherGenres, topParts, restLabel),
+					songs: otherSongs
+				}
 			]
 		: genres;
 }

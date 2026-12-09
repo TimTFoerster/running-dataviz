@@ -12,7 +12,7 @@
 	import { PAGE_COLORS } from '#lib/constants.js';
 	import { runTracks } from '#lib/runTracks.ts';
 	import { runCount, totalDistanceKm, type RunItem } from '#lib/runs.ts';
-	import { songsById, type SongItem } from '#lib/songs.ts';
+	import { songsById, type GenreCount, type SongItem } from '#lib/songs.ts';
 
 	const subtitles = [
 		'In der ersten Jahreshälfte 2026 habe ich für den Münchner Halbmarathon trainiert. Das Training fand zum Großteil im Olympiapark statt',
@@ -24,7 +24,10 @@
 	let hoveredSongId = $state<string | null>(null);
 	let playedSongCount = $state(0);
 	let gridSong = $state<SongItem>();
-	const activeSong = $derived((hoveredSongId ? songsById.get(hoveredSongId) : undefined) ?? gridSong);
+	let activeGenre = $state<GenreCount>();
+	// A song hovered in the diagram wins over a genre, which wins over a song from the grid.
+	const diagramSong = $derived(hoveredSongId ? songsById.get(hoveredSongId) : undefined);
+	const activeSong = $derived(diagramSong ?? (activeGenre ? undefined : gridSong));
 </script>
 
 <header>
@@ -88,7 +91,7 @@
                 title="Genre-Rennen"
                 description="Welches Genre habe ich beim Laufen am häufigsten gehört?"
             />
-            <GenreRace />
+            <GenreRace showSubgenres={false} bind:activeGenre />
         </div>
     </DataList>
 </main>
@@ -100,7 +103,7 @@
 		width="35rem"
 	/>
 {:else}
-	<SongsList songs={activeRun?.songs ?? null} runStartTime={activeRun?.startTime ?? null} />
+	<SongsList run={activeRun} genre={activeGenre} />
 {/if}
 
 <style>
