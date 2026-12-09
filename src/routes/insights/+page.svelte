@@ -2,198 +2,17 @@
 	import Header from '#lib/components/Header.svelte';
 	import DataHeader from '#lib/components/DataHeader.svelte';
 	import { PAGE_COLORS } from '#lib/constants.js';
-	import DataGrid from '#lib/components/DataGrid.svelte';
-	import runsAnalysis from '#lib/assets/data/runs_analysis.json';
+	import DataGrid, { type GridItem } from '#lib/components/DataGrid.svelte';
 	import DataList from '#lib/components/DataList.svelte';
 	import SongDetails from '#lib/components/SongDetails.svelte';
 
-	interface SongPlay {
-		track_id: string;
-		track_name: string;
-		artist: string;
-		cover_url: string;
-		genre: string | null;
-		subgenre: string | null;
-		skipped: boolean;
-		run_avg_pace_min_km: number | null;
-		run_distance_m: number;
-		run_avg_heart_rate: number;
-		run_avg_cadence_spm: number;
-		start_ts: string;
-	}
-
-	interface RunSongPlay extends SongPlay {
-		run_id: string;
-		previousSongAvgPace: number | null;
-	}
-
-	interface SongContext {
-		location: string;
-		activity: string;
-		startTime: string;
-	}
-
-	interface SongSummary {
-		avg_pace_min_km: number | null;
-		distance_km: number;
-		avg_heart_rate: number;
-		avg_cadence_spm: number;
-		play_count: number;
-	}
-
-	interface SongTile {
-		id: string;
-		label: string;
-		svg: string;
-		image: string;
-		hasMusic: boolean;
-		playCount: number;
-		comparisonCount: number;
-		runCount: number;
-		artist: string;
-		genre: string;
-		contexts: SongContext[];
-		avgPreviousPace: number | null;
-		avgPaceDelta: number | null;
-		analysis: {
-			run_id: string;
-			summary: SongSummary;
-		};
-	}
-
 	const colors = PAGE_COLORS.insights;
-	const maxRealisticPaceImprovementSecKm = 70;
-	const maxAveragePaceMinKm = 6.5;
 	const subtitles = [
 		'Songs, bei denen sich die Pace während der Wiedergabe verbessert hat.',
 		'Ø-Pace unter 6:30 min/km; Pace-Verbesserung bis 1:10 min/km.'
 	];
-	const songsById = new Map<
-		string,
-		{ firstPlay: RunSongPlay; plays: RunSongPlay[]; runIds: Set<string> }
-	>();
 
-	for (const run of runsAnalysis) {
-		const seenInRun = new Set<string>();
-		const isHalfMarathon = run.run_id === '456577483505';
-		const songsInRun = run.songs_played as SongPlay[];
-
-		for (const [index, song] of songsInRun.entries()) {
-			const previousSongAvgPace = songsInRun[index - 1]?.run_avg_pace_min_km ?? null;
-			if (isHalfMarathon && seenInRun.has(song.track_id)) continue;
-			seenInRun.add(song.track_id);
-
-			const playedSong = {
-				...song,
-				run_id: run.run_id,
-				previousSongAvgPace
-			};
-			const songData = songsById.get(song.track_id) ?? {
-				firstPlay: playedSong,
-				plays: [],
-				runIds: new Set<string>()
-			};
-			songData.plays.push(playedSong);
-			if (!playedSong.skipped) {
-				songData.runIds.add(run.run_id);
-			}
-			songsById.set(song.track_id, songData);
-		}
-	}
-
-	function average(plays: RunSongPlay[], select: (play: RunSongPlay) => number | null) {
-		const values = plays
-			.map(select)
-			.filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
-		return values.length > 0
-			? values.reduce((total, value) => total + value, 0) / values.length
-			: null;
-	}
-
-	function capitalizeWords(value: string) {
-		return value.replace(/\b\p{L}/gu, (letter) => letter.toLocaleUpperCase());
-	}
-
-	function formatGenre(genre: string | null, subgenre: string | null) {
-		return [genre, subgenre]
-			.filter((value): value is string => Boolean(value))
-			.map(capitalizeWords)
-			.join(' / ');
-	}
-
-	function getSongContexts(plays: RunSongPlay[]): SongContext[] {
-		return plays
-			.filter((play) => !play.skipped)
-			.map((play) => {
-				const isHalfMarathon = play.run_id === '456577483505';
-				return {
-					location: isHalfMarathon ? 'Englischer Garten' : 'Olympiapark',
-					activity: isHalfMarathon ? 'Halbmarathon' : 'Training',
-					startTime: play.start_ts
-				};
-			});
-	}
-
-	const songTiles: SongTile[] = [...songsById.entries()]
-		.map(([id, { firstPlay, plays, runIds }]) => {
-			const completedPlays = plays.filter((play) => !play.skipped);
-			const comparedPlays = completedPlays.filter(
-				(play) =>
-					typeof play.run_avg_pace_min_km === 'number' &&
-					typeof play.previousSongAvgPace === 'number'
-			);
-			const avgPace = average(comparedPlays, (play) => play.run_avg_pace_min_km);
-			const avgPreviousPace = average(comparedPlays, (play) => play.previousSongAvgPace);
-			const avgPaceDelta =
-				avgPace !== null && avgPreviousPace !== null
-					? Math.round(avgPace * 60) - Math.round(avgPreviousPace * 60)
-					: null;
-
-			return {
-				id,
-				label: firstPlay.track_name,
-				svg: '',
-				image: firstPlay.cover_url,
-				hasMusic: true,
-				playCount: completedPlays.length,
-				comparisonCount: comparedPlays.length,
-				runCount: runIds.size,
-				artist: firstPlay.artist,
-				genre: formatGenre(firstPlay.genre, firstPlay.subgenre),
-				contexts: getSongContexts(plays),
-				avgPreviousPace,
-				avgPaceDelta,
-				analysis: {
-					run_id: id,
-					summary: {
-						avg_pace_min_km: avgPace,
-						distance_km: (average(plays, (play) => play.run_distance_m) ?? 0) / 1000,
-						avg_heart_rate: average(plays, (play) => play.run_avg_heart_rate) ?? 0,
-						avg_cadence_spm: average(plays, (play) => play.run_avg_cadence_spm) ?? 0,
-						play_count: completedPlays.length
-					}
-				}
-			};
-		})
-		.filter(
-			(song) =>
-				song.playCount > 0 &&
-				song.comparisonCount > 0 &&
-				song.avgPaceDelta !== null &&
-				song.analysis.summary.avg_pace_min_km !== null &&
-				song.analysis.summary.avg_pace_min_km < maxAveragePaceMinKm &&
-				song.avgPaceDelta < 0 &&
-				song.avgPaceDelta >= -maxRealisticPaceImprovementSecKm
-		);
-
-	let selectedSongId = $state<string | null>(null);
-	let hoveredSongId = $state<string | null>(null);
-	const activeSongId = $derived(hoveredSongId ?? selectedSongId);
-	const activeSong = $derived(songTiles.find((song) => song.id === activeSongId));
-
-	function toggleSelectedSong(songId: string) {
-		selectedSongId = selectedSongId === songId ? null : songId;
-	}
+	let activeSong = $state<GridItem | undefined>(undefined);
 </script>
 
 <header>
@@ -208,15 +27,10 @@
 	/>
 	<DataList color={colors.primary}>
 		<DataGrid
-			runs={songTiles}
-			selectedRunId={selectedSongId}
-			onSelectRun={toggleSelectedSong}
-			onHoverRun={(id) => (hoveredSongId = id)}
+			mode="songs"
+			bind:activeItem={activeSong}
 			color={colors.primary}
 			tileColor={colors.secondary}
-			sortBy="avgPaceDelta"
-			sortDirection="asc"
-			limit={12}
 		/>
 	</DataList>
 </main>
