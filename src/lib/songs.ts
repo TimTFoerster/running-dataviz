@@ -181,6 +181,17 @@ export interface GenreCount {
 	parts: { label: string; count: number; isRest?: boolean }[];
 	/** The genre's songs, most played first. */
 	songs: SongItem[];
+	/** Average pace while its songs played (min/km), weighted by plays; null if unknown. */
+	pace: number | null;
+}
+
+/** Average of the songs' pace, each song counted once per completed play. */
+function averagePace(songs: SongItem[]) {
+	const timed = songs.filter((song) => song.summary.pace !== null);
+	const plays = timed.reduce((sum, song) => sum + song.playCount, 0);
+	return plays > 0
+		? timed.reduce((sum, song) => sum + (song.summary.pace ?? 0) * song.playCount, 0) / plays
+		: null;
 }
 
 const byPlayCount = (songA: SongItem, songB: SongItem) =>
@@ -208,12 +219,18 @@ function toParts(tally: Tally, topParts: number, restLabel: string) {
 }
 
 /**
- * Completed plays per main genre, most played first. Genres beyond the `top` ones,
- * and songs without a genre, are summed up as "Other".
+ * The `top` most played main genres, plus "Other" for the remaining genres and songs
+ * without a genre. Ordered by play count (most first) or by pace (fastest first;
+ * "Other" stays last either way).
  */
 export function getGenreRanking(
 	top: number,
-	{ topParts = 3, otherLabel = 'Other', restLabel = '...' } = {}
+	{
+		sortBy = 'count',
+		topParts = 3,
+		otherLabel = 'Other',
+		restLabel = '...'
+	}: { sortBy?: 'count' | 'pace'; topParts?: number; otherLabel?: string; restLabel?: string } = {}
 ): GenreCount[] {
 	const counts: Tally = new Map();
 	const subgenres = new Map<string | null, Tally>();
@@ -228,11 +245,18 @@ export function getGenreRanking(
 	}
 
 	const ranked = rank(counts);
-	const genres = ranked.slice(0, top).map((genre) => ({
-		...genre,
-		parts: toParts(subgenres.get(genre.label) ?? new Map(), topParts, restLabel),
-		songs: (songsByGenre.get(genre.label) ?? []).sort(byPlayCount)
-	}));
+	const genres: GenreCount[] = ranked.slice(0, top).map((genre) => {
+		const songs = (songsByGenre.get(genre.label) ?? []).sort(byPlayCount);
+		return {
+			...genre,
+			parts: toParts(subgenres.get(genre.label) ?? new Map(), topParts, restLabel),
+			songs,
+			pace: averagePace(songs)
+		};
+	});
+	if (sortBy === 'pace') {
+		genres.sort((genreA, genreB) => (genreA.pace ?? Infinity) - (genreB.pace ?? Infinity));
+	}
 
 	const otherGenres: Tally = new Map(ranked.slice(top).map((genre) => [genre.label, genre.count]));
 	addTo(otherGenres, null, counts.get(null) ?? 0);
@@ -248,7 +272,8 @@ export function getGenreRanking(
 					label: otherLabel,
 					count: otherCount,
 					parts: toParts(otherGenres, topParts, restLabel),
-					songs: otherSongs
+					songs: otherSongs,
+					pace: averagePace(otherSongs)
 				}
 			]
 		: genres;

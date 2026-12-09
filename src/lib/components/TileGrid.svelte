@@ -14,6 +14,7 @@
 
 <script lang="ts" generics="T extends { id: string }">
 	import type { Snippet } from 'svelte';
+	import { createSelectionOwner } from '#lib/selection.svelte.ts';
 
 	let {
 		items,
@@ -40,10 +41,22 @@
 
 	let hoveredMetric = $state<MetricKey | null>(null);
 
+	const selectionOwner = createSelectionOwner('tile-grid');
+
 	function handleSelect(id: string) {
 		selectedId = selectedId === id ? null : id;
+		if (selectedId) selectionOwner.claim();
+		else selectionOwner.release();
 		onSelect?.(selectedId);
 	}
+
+	// Another diagram selected something: drop our selection.
+	$effect(() => {
+		if (selectionOwner.isOutbid && selectedId !== null) {
+			selectedId = null;
+			onSelect?.(null);
+		}
+	});
 
 	function handleHover(id: string | null) {
 		hoveredId = id;

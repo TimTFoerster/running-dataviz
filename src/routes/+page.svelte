@@ -9,7 +9,7 @@
 	import GenreRace from '#lib/components/GenreRace.svelte';
 	import SongsList from '#lib/components/SongsList.svelte';
 	import SongDetails from '#lib/components/SongDetails.svelte';
-	import { PAGE_COLORS } from '#lib/constants.js';
+	import { COLOR_VARS, PAGE_COLORS } from '#lib/constants.js';
 	import { runTracks } from '#lib/runTracks.ts';
 	import { runCount, totalDistanceKm, type RunItem } from '#lib/runs.ts';
 	import { songsById, type GenreCount, type SongItem } from '#lib/songs.ts';
@@ -24,7 +24,9 @@
 	let hoveredSongId = $state<string | null>(null);
 	let playedSongCount = $state(0);
 	let gridSong = $state<SongItem>();
-	let activeGenre = $state<GenreCount>();
+	let playsGenre = $state<GenreCount>();
+	let paceGenre = $state<GenreCount>();
+	const activeGenre = $derived(paceGenre ?? playsGenre);
 	// A song hovered in the diagram wins over a genre, which wins over a song from the grid.
 	const diagramSong = $derived(hoveredSongId ? songsById.get(hoveredSongId) : undefined);
 	const activeSong = $derived(diagramSong ?? (activeGenre ? undefined : gridSong));
@@ -91,7 +93,14 @@
                 title="Genre-Rennen"
                 description="Welches Genre habe ich beim Laufen am häufigsten gehört?"
             />
-            <GenreRace showSubgenres={false} bind:activeGenre />
+            <GenreRace top={5} showSubgenres={true} bind:activeGenre={playsGenre} />
+        </div>
+        <div class="diagram-container">
+            <DiagramHeader
+                title="Genre-Rennen nach Pace"
+                description="Bei welchem Genre bin ich im Schnitt am schnellsten gelaufen?"
+            />
+            <GenreRace color={COLOR_VARS.green} metric="pace" top={5} showSubgenres={false} bind:activeGenre={paceGenre} />
         </div>
     </DataList>
 </main>
@@ -103,7 +112,7 @@
 		width="35rem"
 	/>
 {:else}
-	<SongsList run={activeRun} genre={activeGenre} />
+	<SongsList run={activeRun} genre={activeGenre} songMetric={paceGenre ? 'pace' : 'plays'} />
 {/if}
 
 <style>

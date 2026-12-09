@@ -1,15 +1,20 @@
 <script lang="ts">
 	import runnerIcon from '#lib/assets/logo.svg';
 	import { getGenreRanking, type GenreCount } from '#lib/songs.ts';
+	import { formatPace } from '#lib/metrics.ts';
+	import { createSelectionOwner } from '#lib/selection.svelte.ts';
 
 	/** How long the leader needs to reach the finish line. */
 	const DURATION_MS = 4000;
 	/** How much the runners may get ahead of / fall behind their average speed mid-race. */
 	const WOBBLE = 0.06;
+	/** How far (min/km) the shown pace may swing from its final value early in the race. */
+	const PACE_SWING = 1.2;
 
 	let {
+		metric = 'plays',
 		top = 7,
-		genres = getGenreRanking(top),
+		genres = getGenreRanking(top, { sortBy: metric === 'pace' ? 'pace' : 'count' }),
 		color = 'var(--orange)',
 		lineColor = 'var(--light)',
 		partColors = ['var(--blue)', 'var(--green)', 'var(--yellow)'],
@@ -19,9 +24,14 @@
 		startLabel = 'Rennen starten',
 		restartLabel = 'Nochmal starten'
 	}: {
+		/**
+		 * What the genres race on: `plays` (most played wins, counts shown) or `pace`
+		 * (fastest average pace wins, bars show speed relative to the fastest genre).
+		 */
+		metric?: 'plays' | 'pace';
 		/** Number of genres shown before the rest is summed up as "Other". */
 		top?: number;
-		/** Genres and play counts to race; defaults to the top genres of all song plays. */
+		/** Genres to race; defaults to the most played genres, ordered by `metric`. */
 		genres?: GenreCount[];
 		/** Track and runner color. */
 		color?: string;
@@ -40,12 +50,31 @@
 	} = $props();
 
 	const maxCount = $derived(Math.max(...genres.map((genre) => genre.count), 1));
-	/** Digits of the largest count, so the count column is wide enough from the start. */
-	const countDigits = $derived(String(maxCount).length);
+	const fastestPace = $derived(
+		Math.min(...genres.flatMap((genre) => (genre.pace === null ? [] : [genre.pace])))
+	);
+
+	/** Where each runner finishes, as a share of the track: the leader reaches the end. */
+	const targets = $derived(
+		genres.map((genre) =>
+			metric === 'pace'
+				? genre.pace === null
+					? 0
+					: fastestPace / genre.pace
+				: genre.count / maxCount
+		)
+	);
+
+	const finalValue = (genre: GenreCount) =>
+		metric === 'pace' ? formatPace(genre.pace) : String(genre.count);
+	/** Characters of the longest final value, so the value column is wide enough from the start. */
+	const valueChars = $derived(Math.max(...genres.map((genre) => finalValue(genre).length), 1));
 
 	/** Share of the track each runner has covered, 0 to 1. */
 	let positions = $state<number[]>([]);
 	let status = $state<'ready' | 'running' | 'finished'>('ready');
+	/** Race progress in time, 0 to 1. */
+	let elapsed = $state(0);
 	let frame: number | undefined;
 	let hoveredIndex = $state<number | null>(null);
 	let selectedIndex = $state<number | null>(null);
@@ -53,10 +82,19 @@
 	const isInteractive = $derived(status === 'finished');
 	const canExpand = $derived(showSubgenres && isInteractive);
 
+	const selectionOwner = createSelectionOwner('genre-race');
+
 	function toggleSelected(index: number) {
 		if (!isInteractive) return;
 		selectedIndex = selectedIndex === index ? null : index;
+		if (selectedIndex !== null) selectionOwner.claim();
+		else selectionOwner.release();
 	}
+
+	// Another diagram selected something: drop our selection.
+	$effect(() => {
+		if (selectionOwner.isOutbid && selectedIndex !== null) selectedIndex = null;
+	});
 
 	function handleKeydown(event: KeyboardEvent, index: number) {
 		if (event.key !== 'Enter' && event.key !== ' ') return;
@@ -74,6 +112,26 @@
 	const partColor = (part: GenreCount['parts'][number], index: number) =>
 		part.isRest ? restColor : partColors[index % partColors.length];
 
+	/**
+	 * The value shown while racing. Plays count up with the runner (its position is its share
+	 * of the leader's count). Pace behaves like a running average still being calculated:
+	 * it swings up and down, ever less, until it settles on the real value.
+	 */
+	function displayValue(genre: GenreCount, index: number) {
+		if (metric === 'plays') return String(Math.round((positions[index] ?? 0) * maxCount));
+		if (genre.pace === null) return formatPace(null);
+		const swing =
+			PACE_SWING *
+			(1 - elapsed) ** 2 *
+			Math.sin(2 * Math.PI * (1.7 + index * 0.45) * elapsed + index * 2.1);
+		return formatPace(Math.max(0, genre.pace + swing));
+	}
+
+	const describeValue = (genre: GenreCount) =>
+		metric === 'pace'
+			? `Ø Pace ${formatPace(genre.pace)} min/km`
+			: `${genre.count} ${genre.count === 1 ? 'Wiedergabe' : 'Wiedergaben'}`;
+
 	const describeParts = (genre: GenreCount) =>
 		genre.parts.map((part) => `${part.label} ${part.count}`).join(', ');
 
@@ -82,20 +140,23 @@
 	function startRace() {
 		if (frame !== undefined) cancelAnimationFrame(frame);
 		selectedIndex = null;
-		const targets = genres.map((genre) => genre.count / maxCount);
+		selectionOwner.release();
 
 		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
 			positions = targets;
+			elapsed = 1;
 			status = 'finished';
 			return;
 		}
 
 		positions = targets.map(() => 0);
+		elapsed = 0;
 		status = 'running';
 		const startTime = performance.now();
 
 		const step = (now: number) => {
 			const t = Math.min(1, (now - startTime) / DURATION_MS);
+			elapsed = t;
 			positions = targets.map((target, index) => {
 				// Each runner gets its own rhythm, so the race looks alive; the wobble fades out
 				// towards the end and runners never move backwards.
@@ -126,7 +187,7 @@
 	class:finished={status === 'finished'}
 	style:--race-color={color}
 	style:--line-color={lineColor}
-	style:--count-digits={countDigits}
+	style:--value-chars={valueChars}
 	style:--runner-icon={`url("${runnerIcon}")`}
 >
 	<div class="track" role="group" aria-label="Song-Wiedergaben pro Genre">
@@ -143,7 +204,7 @@
 				tabindex={isInteractive ? 0 : undefined}
 				aria-pressed={selected}
 				aria-disabled={!isInteractive}
-				aria-label={`${genre.label}: ${genre.count} ${genre.count === 1 ? 'Wiedergabe' : 'Wiedergaben'}${canExpand ? ` (${describeParts(genre)})` : ''}`}
+				aria-label={`${genre.label}: ${describeValue(genre)}${canExpand ? ` (${describeParts(genre)})` : ''}`}
 				onclick={() => toggleSelected(index)}
 				onkeydown={(event) => handleKeydown(event, index)}
 				onpointerenter={() => (hoveredIndex = index)}
@@ -173,8 +234,7 @@
 				</div>
 				<div class="finish" aria-hidden="true">
 					{#if status !== 'ready'}
-						<!-- Counts up with the runner: its position is its share of the leader's count. -->
-						{Math.round((positions[index] ?? 0) * maxCount)}
+						{displayValue(genre, index)}
 					{/if}
 				</div>
 			</div>
@@ -236,8 +296,8 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		/* Wide enough for the final count, so the layout doesn't shift while counting up. */
-		min-width: max(var(--lane-height), calc(var(--count-digits) * 1ch + 2 * var(--inset)));
+		/* Wide enough for the final value, so the layout doesn't shift while it changes. */
+		min-width: max(var(--lane-height), calc(var(--value-chars) * 1ch + 2 * var(--inset)));
 		padding: 0 var(--inset);
 		color: var(--line-color);
 		font-size: calc(var(--lane-height) * 0.46);

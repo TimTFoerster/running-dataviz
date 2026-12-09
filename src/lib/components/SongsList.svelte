@@ -15,24 +15,31 @@
 
 	let {
 		run = null,
-		genre = null
+		genre = null,
+		songMetric = 'plays'
 	}: {
 		/** Run (or lap) whose songs are listed, in the order played, with their pace. */
 		run?: { songs: SongPlay[]; startTime: string } | null;
-		/** Genre whose songs are listed, most played first; takes precedence over `run`. */
+		/** Genre whose songs are listed (most played or fastest first, see `songMetric`); takes precedence over `run`. */
 		genre?: GenreCount | null;
+		/** What to show per song (and in the heading) when listing a genre: play count or Ø pace. */
+		songMetric?: 'plays' | 'pace';
 	} = $props();
 
 	const songs = $derived.by((): ListSong[] | null => {
 		if (genre) {
-			return genre.songs.map((song) => ({
+			const items = genre.songs.map((song) => ({
 				key: song.id,
 				title: song.label,
 				artist: song.artist,
 				image: song.image,
-				pace: null,
-				playCount: song.playCount
+				pace: songMetric === 'pace' ? song.summary.pace : null,
+				playCount: songMetric === 'plays' ? song.playCount : null
 			}));
+			// Genre songs come most played first; by pace, fastest first (unknown pace last).
+			return songMetric === 'pace'
+				? items.sort((songA, songB) => (songA.pace ?? Infinity) - (songB.pace ?? Infinity))
+				: items;
 		}
 		return (
 			run?.songs.map((song, index) => ({
@@ -55,7 +62,8 @@
 	};
 
 	function getPaceDelta(song: ListSong, previousSong?: ListSong) {
-		if (song.pace === null || typeof previousSong?.pace !== 'number') return null;
+		// Only songs of a run follow each other; for a genre list a delta means nothing.
+		if (genre || song.pace === null || typeof previousSong?.pace !== 'number') return null;
 		return Math.round(song.pace * 60) - Math.round(previousSong.pace * 60);
 	}
 
@@ -67,9 +75,13 @@
 	const heading = $derived.by(() => {
 		if (genre) {
 			const songCount = genre.songs.length;
+			const songs = `${songCount} ${songCount === 1 ? 'Song' : 'Songs'}`;
 			return {
 				title: genre.label,
-				subtitle: `${songCount} ${songCount === 1 ? 'Song' : 'Songs'} · ${genre.count} ${genre.count === 1 ? 'Wiedergabe' : 'Wiedergaben'}`,
+				subtitle:
+					songMetric === 'pace'
+						? `Ø ${formatPace(genre.pace)} min/km · ${songs}`
+						: `${songs} · ${genre.count} ${genre.count === 1 ? 'Wiedergabe' : 'Wiedergaben'}`,
 				ariaLabel: `Songs im Genre ${genre.label}`
 			};
 		}
