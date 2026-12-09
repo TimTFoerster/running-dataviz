@@ -20,7 +20,11 @@ export const BASE_COLORS = [
 ];
 
 export const PAGE_COLORS = {
-	olympiapark: {
+	index: {
+		primary: COLOR_VARS.violet,
+		secondary: COLOR_VARS.blue
+	},
+    olympiapark: {
 		primary: COLOR_VARS.blue,
 		secondary: COLOR_VARS.green
 	},

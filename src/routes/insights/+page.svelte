@@ -239,9 +239,6 @@
 		title="Erkenntnisse"
 		{subtitles}
 		color={colors.primary}
-		tracks={runTracks}
-		trackOpacity={0.14}
-		activeRunId={null}
 	/>
 	<DataGrid
 		runs={songTiles}

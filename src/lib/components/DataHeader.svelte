@@ -1,5 +1,28 @@
-<script>
-	let { title, subtitles, color, tracks, activeRunId, trackOpacity = 0.14, hasImage = false } = $props();
+<script lang="ts">
+	interface RunTrack {
+		id: string;
+		svg: string;
+	}
+
+	interface Props {
+		title: string;
+		subtitles: string[];
+		color: string;
+		tracks?: RunTrack[];
+		activeRunId?: string | null;
+		trackOpacity?: number;
+		hasImage?: boolean;
+	}
+
+	let {
+		title,
+		subtitles,
+		color,
+		tracks = [],
+		activeRunId = null,
+		trackOpacity = 0.14,
+		hasImage = false
+	}: Props = $props();
 
 	const mapAspectRatio = $derived.by(() => {
 		const viewBox = tracks[0]?.svg.match(/viewBox=["']([^"']+)["']/)?.[1];

@@ -182,8 +182,6 @@
 		title="Musik"
 		{subtitles}
 		color={colors.primary}
-		tracks={runTracks}
-		trackOpacity={0.14}
 	/>
 	<DataGrid
 		runs={songTiles}

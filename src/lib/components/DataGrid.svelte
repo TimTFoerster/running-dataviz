@@ -15,6 +15,7 @@
 
 	interface RunAnalysis {
 		run_id: string;
+		start_time: string;
 		summary: RunMetrics;
 		songs_played?: unknown[];
 	}
@@ -28,6 +29,8 @@
 		hasMusic: boolean;
 	}
 
+	type SortKey = 'date' | keyof RunMetrics;
+	type SortDirection = 'asc' | 'desc';
 	type MetricKey = 'pace' | 'distance' | 'heartRate' | 'cadence';
 
 	const analysisByRunId = new Map(
@@ -47,7 +50,9 @@
 		color = 'var(--blue)',
 		tileColor = 'var(--green)',
 		showDistanceBestMarker = true,
-		runs = defaultRuns
+		runs = defaultRuns,
+		sortBy = null,
+		sortDirection = 'asc'
 	}: {
 		selectedRunId: string | null;
 		onSelectRun: (id: string) => void;
@@ -56,6 +61,8 @@
 		tileColor?: string;
 		showDistanceBestMarker?: boolean;
 		runs?: RunData[];
+		sortBy?: SortKey | null;
+		sortDirection?: SortDirection;
 	} = $props();
 
 	let hoveredRunId = $state<string | null>(null);
@@ -66,6 +73,32 @@
 		if (!id) hoveredMetric = null;
 		onHoverRun(id);
 	}
+
+	function getSortValue(run: RunData, key: SortKey): number | null {
+		if (!run.analysis) return null;
+
+		if (key === 'date') {
+			const timestamp = Date.parse(run.analysis.start_time);
+			return Number.isFinite(timestamp) ? timestamp : null;
+		}
+
+		const value = run.analysis.summary[key];
+		return typeof value === 'number' && Number.isFinite(value) ? value : null;
+	}
+
+	const sortedRuns = $derived.by(() => {
+		if (!sortBy) return runs;
+
+		const direction = sortDirection === 'asc' ? 1 : -1;
+		return [...runs].sort((runA, runB) => {
+			const valueA = getSortValue(runA, sortBy);
+			const valueB = getSortValue(runB, sortBy);
+
+			if (valueA === null) return valueB === null ? 0 : 1;
+			if (valueB === null) return -1;
+			return (valueA - valueB) * direction;
+		});
+	});
 
 	const metricRange = (key: keyof RunMetrics) => {
 		const values = runs.flatMap((run) => {
@@ -104,7 +137,7 @@
 </script>
 
 <section class="runs-grid" style:--grid-color={color} style:--tile-color={tileColor}>
-	{#each runs as run (run.id)}
+	{#each sortedRuns as run (run.id)}
 		<RunTile
 			{run}
 			{metricRanges}
