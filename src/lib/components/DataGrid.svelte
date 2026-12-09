@@ -52,7 +52,8 @@
 		showDistanceBestMarker = true,
 		runs = defaultRuns,
 		sortBy = null,
-		sortDirection = 'asc'
+		sortDirection = 'asc',
+		limit = null
 	}: {
 		selectedRunId: string | null;
 		onSelectRun: (id: string) => void;
@@ -63,6 +64,7 @@
 		runs?: RunData[];
 		sortBy?: SortKey | null;
 		sortDirection?: SortDirection;
+		limit?: number | null;
 	} = $props();
 
 	let hoveredRunId = $state<string | null>(null);
@@ -87,17 +89,19 @@
 	}
 
 	const sortedRuns = $derived.by(() => {
-		if (!sortBy) return runs;
+		const orderedRuns = sortBy
+			? [...runs].sort((runA, runB) => {
+					const valueA = getSortValue(runA, sortBy);
+					const valueB = getSortValue(runB, sortBy);
 
-		const direction = sortDirection === 'asc' ? 1 : -1;
-		return [...runs].sort((runA, runB) => {
-			const valueA = getSortValue(runA, sortBy);
-			const valueB = getSortValue(runB, sortBy);
+					if (valueA === null) return valueB === null ? 0 : 1;
+					if (valueB === null) return -1;
+					const direction = sortDirection === 'asc' ? 1 : -1;
+					return (valueA - valueB) * direction;
+				})
+			: runs;
 
-			if (valueA === null) return valueB === null ? 0 : 1;
-			if (valueB === null) return -1;
-			return (valueA - valueB) * direction;
-		});
+		return limit === null ? orderedRuns : orderedRuns.slice(0, Math.max(0, Math.floor(limit)));
 	});
 
 	const metricRange = (key: keyof RunMetrics) => {

@@ -1,7 +1,9 @@
 <script lang="ts">
 	import Header from '#lib/components/Header.svelte';
 	import DataList from '#lib/components/DataList.svelte';
+	import DataGrid from '#lib/components/DataGrid.svelte';
 	import OppositeDiagram from '#lib/components/OppositeDiagram.svelte';
+	import SongsList from '#lib/components/SongsList.svelte';
 	import runsAnalysis from '#lib/assets/data/runs_analysis.json';
     import { PAGE_COLORS } from '#lib/constants.js';
     import DataHeader from '#lib/components/DataHeader.svelte';
@@ -22,7 +24,26 @@
 		(total, run) => total + run.summary.distance_km,
 		0
 	);
+	let selectedRunId = $state<string | null>(null);
+	let hoveredRunId = $state<string | null>(null);
 	let playedSongCount = $state(0);
+
+	const analysisByRunId = new Map(runsAnalysis.map((run) => [run.run_id, run] as const));
+	const artworks = new Map(
+		runsAnalysis.flatMap((run) =>
+			run.songs_played.map((song) => [song.track_id, song.cover_url] as const)
+		)
+	);
+	const activeRunId = $derived(hoveredRunId ?? selectedRunId);
+	const activeRun = $derived(activeRunId ? analysisByRunId.get(activeRunId) : undefined);
+
+	function toggleSelectedRun(runId: string) {
+		selectedRunId = selectedRunId === runId ? null : runId;
+	}
+
+	function setHoveredRun(runId: string | null) {
+		hoveredRunId = runId;
+	}
 </script>
 
 <header>
@@ -66,6 +87,9 @@
                 onHoverRun={setHoveredRun}
                 color={colors.primary}
                 tileColor={colors.secondary}
+				sortBy="avg_pace_min_km"
+				sortDirection="asc"
+				limit={5}
             />
         </div>
     </DataList>
@@ -108,38 +132,6 @@
 	.stats span {
 		margin-top: 0.35rem;
 		font-size: 0.9rem;
-	}
-
-	aside {
-		min-width: 0;
-		padding: 1.5rem 1.25rem;
-		background: var(--light);
-		color: var(--dark);
-        width: 38rem;
-	}
-
-	aside h2 {
-		margin-bottom: 1rem;
-		font-size: 1rem;
-	}
-
-	aside p {
-		font-size: 0.9rem;
-		line-height: 1.3;
-	}
-
-	.reference-section {
-		margin-top: 2rem;
-	}
-
-	aside h3 {
-		margin: 0 0 0.75rem;
-		font-size: 0.9rem;
-		font-weight: 400;
-	}
-
-	.reference-section p + p {
-		margin-top: 0.75rem;
 	}
 
     .diagram-container {
