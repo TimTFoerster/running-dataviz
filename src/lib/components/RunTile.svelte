@@ -6,7 +6,7 @@
 		formatPace,
 		getHoveredMetric,
 		isBest,
-		normalize,
+		metricScale,
 		type MetricColors,
 		type RunMetricKey,
 		type MetricRange
@@ -29,35 +29,41 @@
 		showDistanceBestMarker?: boolean;
 	} = $props();
 
+	/** Meter heights in %: the worst value gets a stub of 20 %, the best fills the tile. */
+	const MIN_METER = 20;
 	const meterHeight = (value: number | null, key: RunMetricKey) =>
-		value === null ? 20 : 20 + normalize(value, metricRanges[key], METRICS[key].inverted) * 80;
+		value === null
+			? MIN_METER
+			: metricScale(metricRanges[key], [MIN_METER, 100], METRICS[key].inverted)(value);
 
 	const metrics = $derived.by(() => {
 		const { pace, distance, heartRate, cadence } = run.summary;
 		const formattedPace = formatPace(pace);
-		const values: Record<RunMetricKey, { value: number | null; display: string; accessible: string }> =
-			{
-				pace: {
-					value: pace,
-					display: formattedPace,
-					accessible: pace === null ? 'nicht verfügbar' : `${formattedPace} min/km`
-				},
-				distance: {
-					value: distance,
-					display: distance.toFixed(1).replace('.', ','),
-					accessible: `${distance.toFixed(1)} Kilometer`
-				},
-				heartRate: {
-					value: heartRate,
-					display: `${Math.round(heartRate)}`,
-					accessible: `${Math.round(heartRate)} bpm`
-				},
-				cadence: {
-					value: cadence,
-					display: `${Math.round(cadence)}`,
-					accessible: `${Math.round(cadence)} Schritte pro Minute`
-				}
-			};
+		const values: Record<
+			RunMetricKey,
+			{ value: number | null; display: string; accessible: string }
+		> = {
+			pace: {
+				value: pace,
+				display: formattedPace,
+				accessible: pace === null ? 'nicht verfügbar' : `${formattedPace} min/km`
+			},
+			distance: {
+				value: distance,
+				display: distance.toFixed(1).replace('.', ','),
+				accessible: `${distance.toFixed(1)} Kilometer`
+			},
+			heartRate: {
+				value: heartRate,
+				display: `${Math.round(heartRate)}`,
+				accessible: `${Math.round(heartRate)} bpm`
+			},
+			cadence: {
+				value: cadence,
+				display: `${Math.round(cadence)}`,
+				accessible: `${Math.round(cadence)} Schritte pro Minute`
+			}
+		};
 
 		return (Object.keys(values) as RunMetricKey[]).map((key) => {
 			const { value, display, accessible } = values[key];

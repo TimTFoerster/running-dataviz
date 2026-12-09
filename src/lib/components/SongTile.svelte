@@ -6,13 +6,14 @@
 </script>
 
 <script lang="ts">
+	import { curveCatmullRom, line } from 'd3';
 	import type { SongItem } from '#lib/songs.ts';
 	import type { TileProps } from './TileGrid.svelte';
 	import {
 		METRICS,
 		formatPace,
 		getHoveredMetric,
-		normalize,
+		metricScale,
 		type MetricColors,
 		type MetricRange
 	} from '#lib/metrics.ts';
@@ -49,17 +50,12 @@
 	let ownMetric = $state<MetricKey | null>(null);
 	const focusedMetric = $derived(previewMetric ?? ownMetric);
 
-	/** Smooth SVG path through the points (Catmull-Rom converted to cubic Béziers). */
-	function smoothPath(points: [number, number][]) {
-		return points.reduce((path, [x, y], index) => {
-			if (index === 0) return `M${x},${y}`;
-			const [x0, y0] = points[index - 2] ?? points[index - 1];
-			const [x1, y1] = points[index - 1];
-			const [x3, y3] = points[index + 1] ?? [x, y];
-			const c1 = [x1 + (x - x0) / 6, y1 + (y - y0) / 6];
-			const c2 = [x - (x3 - x1) / 6, y - (y3 - y1) / 6];
-			return `${path} C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${x},${y}`;
-		}, '');
+	/** Smooth path through a series, spread evenly across the tile (viewBox 0–100). */
+	function seriesPath(series: number[], y: (value: number) => number) {
+		return line<number>()
+			.x((_, index) => (index / (series.length - 1)) * 100)
+			.y(y)
+			.curve(curveCatmullRom)(series);
 	}
 
 	const metrics = $derived.by(() => {
@@ -90,13 +86,7 @@
 			const range = timelineRanges?.[key];
 			const path =
 				series && range
-					? smoothPath(
-							series.map((value, index) => [
-								(index / (series.length - 1)) * 100,
-								LINE_BOTTOM -
-									normalize(value, range, METRICS[key].inverted) * (LINE_BOTTOM - LINE_TOP)
-							])
-						)
+					? seriesPath(series, metricScale(range, [LINE_BOTTOM, LINE_TOP], METRICS[key].inverted))
 					: null;
 
 			return {

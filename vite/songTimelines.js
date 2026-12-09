@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { group, interpolateNumber, mean, range, rollup } from 'd3';
 
 /**
  * Vite plugin providing `virtual:song-timelines`.
@@ -15,80 +16,57 @@ const SAMPLES = 24;
 const HALF_MARATHON_RUN_ID = '456577483505';
 const MIN_SPEED_MPS = 0.5;
 
-const mean = (values) =>
-	values.length > 0 ? values.reduce((total, value) => total + value, 0) / values.length : null;
-
-/** Fill null gaps by linear interpolation (edges take the nearest known value). */
+/** Fill null gaps by interpolating between known neighbours (edges take the nearest value). */
 function fillGaps(values) {
-	const known = values.flatMap((value, index) => (value === null ? [] : [index]));
+	const known = values.flatMap((value, index) => (value === undefined ? [] : [index]));
 	if (known.length === 0) return null;
 
 	return values.map((value, index) => {
-		if (value !== null) return value;
-		const next = known.find((knownIndex) => knownIndex > index);
-		const previous = known.findLast((knownIndex) => knownIndex < index);
-		if (previous === undefined) return values[next];
-		if (next === undefined) return values[previous];
-		const ratio = (index - previous) / (next - previous);
-		return values[previous] + (values[next] - values[previous]) * ratio;
+		if (value !== undefined) return value;
+		const next = known.find((knownIndex) => knownIndex > index) ?? known.at(-1);
+		const previous = known.findLast((knownIndex) => knownIndex < index) ?? next;
+		const ratio = next === previous ? 0 : (index - previous) / (next - previous);
+		return interpolateNumber(values[previous], values[next])(ratio);
 	});
 }
 
-/** Resample one play's timeline into SAMPLES buckets along song progress. */
+/** Resample one play's timeline into SAMPLES buckets along song progress (mean per bucket). */
 function resample(timeline, select) {
-	const buckets = Array.from({ length: SAMPLES }, () => []);
-	for (const point of timeline) {
-		const value = select(point);
-		if (typeof value !== 'number' || !Number.isFinite(value)) continue;
-		const index = Math.min(SAMPLES - 1, Math.floor((point.progress_pct / 100) * SAMPLES));
-		buckets[Math.max(0, index)].push(value);
-	}
-	return fillGaps(buckets.map(mean));
+	const bucketOf = (point) =>
+		Math.max(0, Math.min(SAMPLES - 1, Math.floor((point.progress_pct / 100) * SAMPLES)));
+	const valid = timeline.filter((point) => Number.isFinite(select(point)));
+	const means = rollup(valid, (points) => mean(points, select), bucketOf);
+	return fillGaps(range(SAMPLES).map((index) => means.get(index)));
 }
 
 /** Average several resampled series point by point. */
 function averageSeries(series) {
 	const valid = series.filter(Boolean);
 	if (valid.length === 0) return null;
-	return Array.from({ length: SAMPLES }, (_, index) =>
-		Number(mean(valid.map((values) => values[index])).toFixed(2))
-	);
+	return range(SAMPLES).map((index) => Number(mean(valid, (values) => values[index]).toFixed(2)));
 }
 
 function buildTimelines(plays) {
+	// The half marathon repeats songs across laps: count each song only once there.
 	const seenInHalfMarathon = new Set();
-	const playsByTrack = new Map();
-
-	for (const play of plays) {
-		if (play.run_id === HALF_MARATHON_RUN_ID) {
-			if (seenInHalfMarathon.has(play.track_id)) continue;
-			seenInHalfMarathon.add(play.track_id);
-		}
-		const trackPlays = playsByTrack.get(play.track_id) ?? [];
-		trackPlays.push(play);
-		playsByTrack.set(play.track_id, trackPlays);
-	}
+	const countedPlays = plays.filter((play) => {
+		if (play.run_id !== HALF_MARATHON_RUN_ID) return true;
+		if (seenInHalfMarathon.has(play.track_id)) return false;
+		seenInHalfMarathon.add(play.track_id);
+		return true;
+	});
 
 	const timelines = {};
-	for (const [trackId, trackPlays] of playsByTrack) {
+	for (const [trackId, trackPlays] of group(countedPlays, (play) => play.track_id)) {
 		const completed = trackPlays.filter((play) => !play.skipped);
 		const source = completed.length > 0 ? completed : trackPlays;
+		const average = (select) =>
+			averageSeries(source.map((play) => resample(play.timeline, select)));
 
 		// Average speed rather than pace: pace explodes when standing still.
-		const speed = averageSeries(
-			source.map((play) =>
-				resample(play.timeline, (point) =>
-					point.speed_mps >= MIN_SPEED_MPS ? point.speed_mps : null
-				)
-			)
-		);
-		const heartRate = averageSeries(
-			source.map((play) => resample(play.timeline, (point) => point.heart_rate))
-		);
-		const cadence = averageSeries(
-			source.map((play) => resample(play.timeline, (point) => point.cadence_spm))
-		);
-
+		const speed = average((point) => (point.speed_mps >= MIN_SPEED_MPS ? point.speed_mps : null));
+		const heartRate = average((point) => point.heart_rate);
+		const cadence = average((point) => point.cadence_spm);
 		if (!speed || !heartRate || !cadence) continue;
 
 		timelines[trackId] = {

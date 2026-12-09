@@ -1,3 +1,4 @@
+import { descending, group, mean, rollup, sum } from 'd3';
 import songTimelines from 'virtual:song-timelines';
 import { shortSubgenre } from '#lib/genres.ts';
 import { runsAnalysis, HALF_MARATHON_RUN_ID, type SongPlay } from '#lib/runs.ts';
@@ -38,6 +39,8 @@ export interface SongItem {
 		cadence: number;
 		/** Tempo of the song itself. */
 		bpm: number | null;
+		/** Energy of the song itself, 0 to 1. */
+		energy: number | null;
 	};
 	/** Song pace vs. the song played right before it, over completed plays. */
 	comparison: {
@@ -58,14 +61,9 @@ interface Play extends SongPlay {
 const MAX_REALISTIC_PACE_IMPROVEMENT_SEC_KM = 70;
 const MAX_AVERAGE_PACE_MIN_KM = 6.5;
 
-function average(plays: Play[], select: (play: Play) => number | null) {
-	const values = plays
-		.map(select)
-		.filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
-	return values.length > 0
-		? values.reduce((total, value) => total + value, 0) / values.length
-		: null;
-}
+/** Mean of the selected values (missing ones ignored); null if there are none. */
+const average = (plays: Play[], select: (play: Play) => number | null) =>
+	mean(plays, select) ?? null;
 
 const capitalizeWords = (value: string) =>
 	value.replace(/\b\p{L}/gu, (letter) => letter.toLocaleUpperCase());
@@ -85,25 +83,18 @@ function toContext(play: Play): SongContext {
 	};
 }
 
-function collectPlaysBySong() {
-	const playsBySong = new Map<string, Play[]>();
-
-	for (const run of runsAnalysis) {
+/** Every play of every run, each with the pace of the song played right before it. */
+function collectPlays(): Play[] {
+	return runsAnalysis.flatMap((run) => {
 		const seenInRun = new Set<string>();
-		const isHalfMarathon = run.run_id === HALF_MARATHON_RUN_ID;
-
-		for (const [index, song] of run.songs_played.entries()) {
-			const previousSongPace = run.songs_played[index - 1]?.run_avg_pace_min_km ?? null;
+		return run.songs_played.flatMap((song, index) => {
 			// The half marathon repeats songs across laps: count each song only once there.
-			if (isHalfMarathon && seenInRun.has(song.track_id)) continue;
+			if (run.run_id === HALF_MARATHON_RUN_ID && seenInRun.has(song.track_id)) return [];
 			seenInRun.add(song.track_id);
-
-			const plays = playsBySong.get(song.track_id) ?? [];
-			plays.push({ ...song, run_id: run.run_id, previousSongPace });
-			playsBySong.set(song.track_id, plays);
-		}
-	}
-	return playsBySong;
+			const previousSongPace = run.songs_played[index - 1]?.run_avg_pace_min_km ?? null;
+			return [{ ...song, run_id: run.run_id, previousSongPace }];
+		});
+	});
 }
 
 function toSongItem(id: string, plays: Play[]): SongItem {
@@ -132,7 +123,8 @@ function toSongItem(id: string, plays: Play[]): SongItem {
 			distance: (average(plays, (play) => play.run_distance_m) ?? 0) / 1000,
 			heartRate: average(plays, (play) => play.run_avg_heart_rate) ?? 0,
 			cadence: average(plays, (play) => play.run_avg_cadence_spm) ?? 0,
-			bpm: average(plays, (play) => play.bpm)
+			bpm: average(plays, (play) => play.bpm),
+			energy: average(plays, (play) => play.energy)
 		},
 		comparison: {
 			count: comparedPlays.length,
@@ -148,8 +140,9 @@ function toSongItem(id: string, plays: Play[]): SongItem {
 }
 
 /** Every song heard during a run, including ones that were only skipped. */
-export const allSongs: SongItem[] = [...collectPlaysBySong()].map(([id, plays]) =>
-	toSongItem(id, plays)
+export const allSongs: SongItem[] = Array.from(
+	group(collectPlays(), (play) => play.track_id),
+	([id, plays]) => toSongItem(id, plays)
 );
 
 export const songsById = new Map(allSongs.map((song) => [song.id, song]));
@@ -185,36 +178,36 @@ export interface GenreCount {
 	pace: number | null;
 }
 
+const byPlayCount = (songA: SongItem, songB: SongItem) =>
+	descending(songA.playCount, songB.playCount) || songA.label.localeCompare(songB.label);
+
+const totalPlays = (songs: SongItem[]) => sum(songs, (song) => song.playCount);
+
 /** Average of the songs' pace, each song counted once per completed play. */
 function averagePace(songs: SongItem[]) {
 	const timed = songs.filter((song) => song.summary.pace !== null);
-	const plays = timed.reduce((sum, song) => sum + song.playCount, 0);
-	return plays > 0
-		? timed.reduce((sum, song) => sum + (song.summary.pace ?? 0) * song.playCount, 0) / plays
-		: null;
+	const plays = totalPlays(timed);
+	return plays > 0 ? sum(timed, (song) => song.summary.pace! * song.playCount) / plays : null;
 }
 
-const byPlayCount = (songA: SongItem, songB: SongItem) =>
-	songB.playCount - songA.playCount || songA.label.localeCompare(songB.label);
-
-type Tally = Map<string | null, number>;
-
-const addTo = (tally: Tally, key: string | null, count: number) =>
-	tally.set(key, (tally.get(key) ?? 0) + count);
-
-/** Entries with a label, most counted first. */
-const rank = (tally: Tally) =>
-	[...tally]
-		.filter((entry): entry is [string, number] => entry[0] !== null && entry[1] > 0)
-		.sort(([labelA, countA], [labelB, countB]) => countB - countA || labelA.localeCompare(labelB))
-		.map(([label, count]) => ({ label, count }));
-
-/** The `topParts` biggest entries, plus everything else (unlabelled included) as one rest entry. */
-function toParts(tally: Tally, topParts: number, restLabel: string) {
-	const ranked = rank(tally);
-	const total = [...tally.values()].reduce((sum, count) => sum + count, 0);
+/**
+ * Plays per key (e.g. subgenre): the `topParts` biggest, plus everything else, unknown keys
+ * included, as one rest entry.
+ */
+function toParts(
+	songs: SongItem[],
+	key: (song: SongItem) => string | null,
+	topParts: number,
+	restLabel: string
+): GenreCount['parts'] {
+	const ranked = Array.from(rollup(songs, totalPlays, key), ([label, count]) => ({ label, count }))
+		.filter((part): part is { label: string; count: number } => part.label !== null)
+		.sort(
+			(partA, partB) =>
+				descending(partA.count, partB.count) || partA.label.localeCompare(partB.label)
+		);
 	const parts = ranked.slice(0, topParts);
-	const restCount = total - parts.reduce((sum, part) => sum + part.count, 0);
+	const restCount = totalPlays(songs) - sum(parts, (part) => part.count);
 	return restCount > 0 ? [...parts, { label: restLabel, count: restCount, isRest: true }] : parts;
 }
 
@@ -232,49 +225,43 @@ export function getGenreRanking(
 		restLabel = '...'
 	}: { sortBy?: 'count' | 'pace'; topParts?: number; otherLabel?: string; restLabel?: string } = {}
 ): GenreCount[] {
-	const counts: Tally = new Map();
-	const subgenres = new Map<string | null, Tally>();
-	const songsByGenre = new Map<string | null, SongItem[]>();
-	for (const song of allSongs) {
-		if (song.playCount === 0) continue;
-		addTo(counts, song.mainGenre, song.playCount);
-		songsByGenre.set(song.mainGenre, [...(songsByGenre.get(song.mainGenre) ?? []), song]);
-		const genreSubgenres = subgenres.get(song.mainGenre) ?? new Map();
-		addTo(genreSubgenres, song.subgenre, song.playCount);
-		subgenres.set(song.mainGenre, genreSubgenres);
-	}
+	const songsByGenre = group(
+		allSongs.filter((song) => song.playCount > 0),
+		(song) => song.mainGenre
+	);
+	const ranked = Array.from(songsByGenre, ([label, songs]) => ({ label, songs }))
+		.filter((genre): genre is { label: string; songs: SongItem[] } => genre.label !== null)
+		.sort(
+			(genreA, genreB) =>
+				descending(totalPlays(genreA.songs), totalPlays(genreB.songs)) ||
+				genreA.label.localeCompare(genreB.label)
+		);
 
-	const ranked = rank(counts);
-	const genres: GenreCount[] = ranked.slice(0, top).map((genre) => {
-		const songs = (songsByGenre.get(genre.label) ?? []).sort(byPlayCount);
-		return {
-			...genre,
-			parts: toParts(subgenres.get(genre.label) ?? new Map(), topParts, restLabel),
-			songs,
-			pace: averagePace(songs)
-		};
+	const toGenre = (
+		label: string,
+		songs: SongItem[],
+		partKey: (song: SongItem) => string | null
+	): GenreCount => ({
+		label,
+		count: totalPlays(songs),
+		parts: toParts(songs, partKey, topParts, restLabel),
+		songs: [...songs].sort(byPlayCount),
+		pace: averagePace(songs)
 	});
+
+	const genres = ranked
+		.slice(0, top)
+		.map((genre) => toGenre(genre.label, genre.songs, (song) => song.subgenre));
 	if (sortBy === 'pace') {
 		genres.sort((genreA, genreB) => (genreA.pace ?? Infinity) - (genreB.pace ?? Infinity));
 	}
 
-	const otherGenres: Tally = new Map(ranked.slice(top).map((genre) => [genre.label, genre.count]));
-	addTo(otherGenres, null, counts.get(null) ?? 0);
-	const otherCount = [...otherGenres.values()].reduce((sum, count) => sum + count, 0);
-	const otherSongs = [...otherGenres.keys()]
-		.flatMap((genre) => songsByGenre.get(genre) ?? [])
-		.sort(byPlayCount);
-
-	return otherCount > 0
-		? [
-				...genres,
-				{
-					label: otherLabel,
-					count: otherCount,
-					parts: toParts(otherGenres, topParts, restLabel),
-					songs: otherSongs,
-					pace: averagePace(otherSongs)
-				}
-			]
+	// "Other" is made of the remaining genres, so its parts are genres instead of subgenres.
+	const otherSongs = [
+		...ranked.slice(top).flatMap((genre) => genre.songs),
+		...(songsByGenre.get(null) ?? [])
+	];
+	return otherSongs.length > 0
+		? [...genres, toGenre(otherLabel, otherSongs, (song) => song.mainGenre)]
 		: genres;
 }

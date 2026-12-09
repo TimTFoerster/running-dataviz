@@ -17,6 +17,7 @@ export interface SongPlay {
 	run_avg_heart_rate: number;
 	run_avg_cadence_spm: number;
 	bpm: number | null;
+	energy: number | null;
 }
 
 interface Stats {

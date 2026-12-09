@@ -1,3 +1,4 @@
+import { quantileSorted, scaleLinear } from 'd3';
 import { BASE_COLORS } from '#lib/constants.js';
 
 export type MetricKey = 'pace' | 'distance' | 'heartRate' | 'cadence' | 'bpm';
@@ -43,22 +44,24 @@ const isFiniteNumber = (value: unknown): value is number =>
 	typeof value === 'number' && Number.isFinite(value);
 
 /**
- * Min/max of the given values. With `trim`, that share of values is cut off at both ends,
- * so single outliers don't flatten everything else.
+ * Min/max of the given values. With `trim`, that share of values is cut off at both ends
+ * (as quantiles), so single outliers don't flatten everything else.
  */
 export function getRange(values: Iterable<number | null | undefined>, trim = 0): MetricRange {
 	const sorted = [...values].filter(isFiniteNumber).sort((a, b) => a - b);
 	if (sorted.length === 0) throw new Error('No valid values available for metric range');
-
-	const cut = Math.floor(sorted.length * trim);
-	return { min: sorted[cut], max: sorted[sorted.length - 1 - cut] };
+	return { min: quantileSorted(sorted, trim)!, max: quantileSorted(sorted, 1 - trim)! };
 }
 
-/** Position of `value` within `range` from 0 to 1, flipped for metrics where lower is better. */
-export function normalize(value: number, range: MetricRange, inverted = false) {
-	const normalized = range.max === range.min ? 1 : (value - range.min) / (range.max - range.min);
-	const clamped = Math.max(0, Math.min(1, normalized));
-	return inverted ? 1 - clamped : clamped;
+/**
+ * A d3 scale mapping `range` onto `output` (clamped), flipped for metrics where lower is
+ * better. If all values are equal, everything maps to the "best" end.
+ */
+export function metricScale(range: MetricRange, output: [number, number], inverted = false) {
+	const [low, high] = inverted ? [output[1], output[0]] : output;
+	return range.min === range.max
+		? () => output[1]
+		: scaleLinear().domain([range.min, range.max]).range([low, high]).clamp(true);
 }
 
 export const isBest = (value: number | null, range: MetricRange, inverted = false) =>

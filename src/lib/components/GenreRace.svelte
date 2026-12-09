@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { easeQuadInOut, max, min, scaleLinear, timer, type Timer } from 'd3';
 	import runnerIcon from '#lib/assets/logo.svg';
 	import { getGenreRanking, type GenreCount } from '#lib/songs.ts';
 	import { formatPace } from '#lib/metrics.ts';
@@ -49,33 +50,36 @@
 		restartLabel?: string;
 	} = $props();
 
-	const maxCount = $derived(Math.max(...genres.map((genre) => genre.count), 1));
-	const fastestPace = $derived(
-		Math.min(...genres.flatMap((genre) => (genre.pace === null ? [] : [genre.pace])))
-	);
+	const maxCount = $derived(max(genres, (genre) => genre.count) ?? 1);
+	const fastestPace = $derived(min(genres, (genre) => genre.pace) ?? 1);
+	/** Share of the track per play: the most played genre reaches the end. */
+	const playsScale = $derived(scaleLinear().domain([0, maxCount]).range([0, 1]));
 
-	/** Where each runner finishes, as a share of the track: the leader reaches the end. */
+	/**
+	 * Where each runner finishes, as a share of the track: the leader reaches the end.
+	 * By pace, a runner covers the share of its speed relative to the fastest genre.
+	 */
 	const targets = $derived(
 		genres.map((genre) =>
 			metric === 'pace'
 				? genre.pace === null
 					? 0
 					: fastestPace / genre.pace
-				: genre.count / maxCount
+				: playsScale(genre.count)
 		)
 	);
 
 	const finalValue = (genre: GenreCount) =>
 		metric === 'pace' ? formatPace(genre.pace) : String(genre.count);
 	/** Characters of the longest final value, so the value column is wide enough from the start. */
-	const valueChars = $derived(Math.max(...genres.map((genre) => finalValue(genre).length), 1));
+	const valueChars = $derived(max(genres, (genre) => finalValue(genre).length) ?? 1);
 
 	/** Share of the track each runner has covered, 0 to 1. */
 	let positions = $state<number[]>([]);
 	let status = $state<'ready' | 'running' | 'finished'>('ready');
 	/** Race progress in time, 0 to 1. */
 	let elapsed = $state(0);
-	let frame: number | undefined;
+	let raceTimer: Timer | undefined;
 	let hoveredIndex = $state<number | null>(null);
 	let selectedIndex = $state<number | null>(null);
 	/** Lanes can be hovered and selected only once the race is over, so nothing is given away early. */
@@ -118,7 +122,7 @@
 	 * it swings up and down, ever less, until it settles on the real value.
 	 */
 	function displayValue(genre: GenreCount, index: number) {
-		if (metric === 'plays') return String(Math.round((positions[index] ?? 0) * maxCount));
+		if (metric === 'plays') return String(Math.round(playsScale.invert(positions[index] ?? 0)));
 		if (genre.pace === null) return formatPace(null);
 		const swing =
 			PACE_SWING *
@@ -135,10 +139,8 @@
 	const describeParts = (genre: GenreCount) =>
 		genre.parts.map((part) => `${part.label} ${part.count}`).join(', ');
 
-	const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
-
 	function startRace() {
-		if (frame !== undefined) cancelAnimationFrame(frame);
+		raceTimer?.stop();
 		selectedIndex = null;
 		selectionOwner.release();
 
@@ -152,34 +154,27 @@
 		positions = targets.map(() => 0);
 		elapsed = 0;
 		status = 'running';
-		const startTime = performance.now();
-
-		const step = (now: number) => {
-			const t = Math.min(1, (now - startTime) / DURATION_MS);
+		raceTimer = timer((milliseconds) => {
+			const t = Math.min(1, milliseconds / DURATION_MS);
 			elapsed = t;
 			positions = targets.map((target, index) => {
 				// Each runner gets its own rhythm, so the race looks alive; the wobble fades out
 				// towards the end and runners never move backwards.
 				const wobble =
 					WOBBLE * Math.sin(Math.PI * t) * Math.sin(2 * Math.PI * (1.3 + index * 0.37) * t + index);
-				const progress = Math.max(0, Math.min(1, easeInOut(t) + wobble));
+				const progress = Math.max(0, Math.min(1, easeQuadInOut(t) + wobble));
 				return Math.max(positions[index] ?? 0, target * progress);
 			});
 
-			if (t < 1) {
-				frame = requestAnimationFrame(step);
-			} else {
+			if (t === 1) {
+				raceTimer?.stop();
 				positions = targets;
 				status = 'finished';
-				frame = undefined;
 			}
-		};
-		frame = requestAnimationFrame(step);
+		});
 	}
 
-	$effect(() => () => {
-		if (frame !== undefined) cancelAnimationFrame(frame);
-	});
+	$effect(() => () => raceTimer?.stop());
 </script>
 
 <figure
