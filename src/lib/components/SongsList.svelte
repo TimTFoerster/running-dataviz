@@ -121,7 +121,7 @@
 	.songs-aside {
 		height: 100vh;
         padding: 1rem;
-        width: 38rem;
+        width: 35rem;
 		overflow-y: auto;
 	}
 

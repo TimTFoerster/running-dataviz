@@ -160,11 +160,22 @@
 <style>
 	.runs-grid {
 		display: grid;
-        width: fit-content;
-        max-width: 100%;
-		grid-template-columns: repeat(max(3, auto-fit), var(--item-size));
+        /* width: fit-content; */
+       /*  max-width: 100%; */
+		/* grid-template-columns: repeat(auto-fit, var(--item-size)); */
 		grid-auto-rows: var(--item-size);
 		gap: var(--grid-gap);
 		background-color: var(--grid-color);
+
+        /* Calculate how many items + gaps fit inside 100cqw (container width) */
+        --cols: max(
+            1,
+            round(down, (100cqw + var(--grid-gap)) / (var(--item-size) + var(--grid-gap)))
+        );
+        /* Snap the width strictly to the calculated column count */
+        width: calc(var(--cols) * var(--item-size) + (var(--cols) - 1) * var(--grid-gap));
+        
+        grid-template-columns: repeat(var(--cols), var(--item-size));
 	}
+
 </style>

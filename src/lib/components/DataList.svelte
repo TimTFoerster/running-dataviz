@@ -17,7 +17,7 @@
 	.data-list {
 		display: flex;
 		flex-direction: column;
-		gap: 4rem;
+		gap: 2rem;
 		min-width: 0;
 		width: 100%;
 		background-color: var(--list-color);
@@ -25,5 +25,7 @@
         padding: 1rem;
         height: 100vh;
         overflow-y: scroll;
+
+        container-type: inline-size;
 	}
 </style>

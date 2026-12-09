@@ -2,6 +2,7 @@
 	import { BASE_COLORS } from '#lib/constants.js';
 	import runsAnalysis from '#lib/assets/data/runs_analysis.json';
     import Legend from './Legend.svelte';
+    import DiagramHeader from '#lib/components/DiagramHeader.svelte';
 
 	interface SongPlay {
 		track_id: string;
@@ -101,7 +102,7 @@
 		.filter((song): song is SongPoint => song !== null);
 	songCount = [...songData.values()].filter((song) => song.hasCompletedPlay).length;
 
-	const plot = { left: 96, right: 96, top: 82, bottom: 82, width: 700, height: 700 };
+	const plot = { left: 60, right: 60, top: 42, bottom: 42, width: 700, height: 700 };
 	const plotWidth = plot.width - plot.left - plot.right;
 	const plotHeight = plot.height - plot.top - plot.bottom;
 	const pointInset = 14;
@@ -116,13 +117,11 @@
 </script>
 
 <article class="diagram" aria-labelledby={`${id}-title`}>
-	<header class="diagram-heading">
-		<div class="diagram-title">
-            <h2 id={`${id}-title`}>{title}</h2>
-            <p class="song-total">{songPoints.length} Songs</p>
-        </div>
-        <p>{description}</p>
-	</header>
+    <DiagramHeader
+        title="Song-Energie vs. Pace"
+        titleAside={`${songPoints.length} Songs`}
+        description="Jeder Punkt steht für einen im Training gehörten Song."
+    />
     
     <Legend title="Gehört als:" {legendItems} />
 
@@ -214,39 +213,17 @@
         font-size: 1rem;
 	}
 
-	.diagram-heading {
-		min-width: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 0.5rem;
-	}
-
-	.diagram-title {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-	}
-
-	.diagram-heading h2 {
-		margin: 0;
-		font-size: 2rem;
-	}
-
-	.song-total {
-		margin-top: 0.25rem;
-		font-size: 1rem;
-		white-space: nowrap;
-	}
-
 	figure {
 		margin: 0;
+		padding: 0;
 	}
 
 	figure svg {
 		display: block;
 		width: 100%;
 		height: auto;
+		margin: 0;
+		padding: 0;
 		overflow: visible;
 	}
 
@@ -268,11 +245,5 @@
 		stroke-opacity: 0.65;
 		stroke-width: 0.65;
 		vector-effect: non-scaling-stroke;
-	}
-
-	@media (max-width: 650px) {
-		.diagram-heading h2 {
-			font-size: 1.35rem;
-		}
 	}
 </style>

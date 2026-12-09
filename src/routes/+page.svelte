@@ -7,8 +7,8 @@
 	import runsAnalysis from '#lib/assets/data/runs_analysis.json';
     import { PAGE_COLORS } from '#lib/constants.js';
     import DataHeader from '#lib/components/DataHeader.svelte';
-	import Legend from '#lib/components/Legend.svelte';
 	import { runTracks } from '#lib/runTracks.ts';
+    import DiagramHeader from '#lib/components/DiagramHeader.svelte';
 
     const subtitles = [
         'In der ersten Jahreshälfte 2026 habe ich für den Münchner Halbmarathon trainiert. Das Training fand zum Großteil im Olympiapark statt',
@@ -80,16 +80,20 @@
         <div class="diagram-container">
             <OppositeDiagram id="song-energy" bind:songCount={playedSongCount} />
         </div>
-        <div>
+        <div class="diagram-container">
+            <DiagramHeader
+                title="Meine 5 schnellsten Läufe"
+                description="Sortiert nach Pace"
+            />
             <DataGrid
                 {selectedRunId}
                 onSelectRun={toggleSelectedRun}
                 onHoverRun={setHoveredRun}
                 color={colors.primary}
                 tileColor={colors.secondary}
-				sortBy="avg_pace_min_km"
-				sortDirection="asc"
-				limit={5}
+                sortBy="avg_pace_min_km"
+                sortDirection="asc"
+                limit={5}
             />
         </div>
     </DataList>
@@ -137,6 +141,6 @@
     .diagram-container {
         display: flex;
         flex-direction: column;
-        gap:8px;
+        gap:1rem;
     }
 </style>

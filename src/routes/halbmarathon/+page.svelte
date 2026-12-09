@@ -3,10 +3,10 @@
 	import DataHeader from '#lib/components/DataHeader.svelte';
 	import { PAGE_COLORS } from '#lib/constants.js';
 	import DataGrid from '#lib/components/DataGrid.svelte';
-	import Footer from '#lib/components/Footer.svelte';
 	import SongsList from '#lib/components/SongsList.svelte';
 	import runsAnalysis from '#lib/assets/data/runs_analysis.json';
 	import { halfMarathonTracks } from '#lib/runTracks.ts';
+    import DataList from '#lib/components/DataList.svelte';
 
 	const runId = '456577483505';
 	const colors = PAGE_COLORS.halbmarathon;
@@ -97,15 +97,17 @@
 		trackOpacity={1}
         hasImage={true}
 	/>
-	<DataGrid
-		selectedRunId={selectedLapId}
-		onSelectRun={toggleSelectedLap}
-		onHoverRun={(id) => (hoveredLapId = id)}
-		runs={halfMarathonRuns}
-		color={colors.primary}
-		tileColor={colors.secondary}
-		showDistanceBestMarker={false}
-	/>
+    <DataList color={colors.primary}>
+        <DataGrid
+            selectedRunId={selectedLapId}
+            onSelectRun={toggleSelectedLap}
+            onHoverRun={(id) => (hoveredLapId = id)}
+            runs={halfMarathonRuns}
+            color={colors.primary}
+            tileColor={colors.secondary}
+            showDistanceBestMarker={false}
+        />
+    </DataList>
 </main>
 
 <SongsList songs={displayedSongs} runStartTime={activeLapStartTime} {artworks} />

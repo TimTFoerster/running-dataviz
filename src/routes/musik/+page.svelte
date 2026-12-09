@@ -3,9 +3,8 @@
 	import DataHeader from '#lib/components/DataHeader.svelte';
 	import { PAGE_COLORS } from '#lib/constants.js';
 	import DataGrid from '#lib/components/DataGrid.svelte';
-	import Footer from '#lib/components/Footer.svelte';
 	import runsAnalysis from '#lib/assets/data/runs_analysis.json';
-	import { runTracks } from '#lib/runTracks.ts';
+    import DataList from '#lib/components/DataList.svelte';
 
 	interface SongPlay {
 		track_id: string;
@@ -183,14 +182,16 @@
 		{subtitles}
 		color={colors.primary}
 	/>
-	<DataGrid
-		runs={songTiles}
-		selectedRunId={selectedSongId}
-		onSelectRun={toggleSelectedSong}
-		onHoverRun={(id) => (hoveredSongId = id)}
-		color={colors.primary}
-		tileColor={colors.secondary}
-	/>
+    <DataList color={colors.primary}>
+        <DataGrid
+            runs={songTiles}
+            selectedRunId={selectedSongId}
+            onSelectRun={toggleSelectedSong}
+            onHoverRun={(id) => (hoveredSongId = id)}
+            color={colors.primary}
+            tileColor={colors.secondary}
+        />
+    </DataList>
 </main>
 
 <aside class="aside-right music-aside" aria-label="Durchschnittswerte des Songs">
