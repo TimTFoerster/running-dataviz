@@ -14,8 +14,8 @@
 	let { navCount = navItems.length + 1 } = $props();
 </script>
 
-<nav style:--nav-count={navCount}>
-	<a href={`/${navItems[0].id}`} class="logo-container">
+<nav class="site-navigation" style:--nav-count={navCount}>
+	<a href="/" class="logo-container">
 		<img class="logo header-item" src={logo} alt="logo" />
     </a>
 	{#each navItems as item (item.id)}
@@ -36,7 +36,7 @@
         display: flex;
         flex-direction: column;
 
-        height: 100vh;
+		height: 100vh;
 	}
 
     nav > * {
@@ -66,7 +66,7 @@
 	.logo-container {
 		background-color: var(--violet);
 		color: var(--light);
-		
+
 		padding: 1rem;
 		display: flex;
 		align-items: center;
