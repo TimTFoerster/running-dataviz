@@ -1,5 +1,6 @@
 import runsAnalysisJson from '#lib/assets/data/runs_analysis.json';
 import { runTracks, halfMarathonTracks } from '#lib/runTracks.ts';
+import { getRange } from '#lib/metrics.ts';
 
 export const HALF_MARATHON_RUN_ID = '456577483505';
 
@@ -62,6 +63,11 @@ export interface RunItem {
 }
 
 export const runsAnalysis = runsAnalysisJson as RunAnalysis[];
+
+/** Fastest and slowest pace (min/km) I ran to any song, over all runs. */
+export const songPaceRange = getRange(
+	runsAnalysis.flatMap((run) => run.songs_played.map((song) => song.run_avg_pace_min_km))
+);
 
 const toSummary = (stats: Stats): RunSummary => ({
 	pace: stats.avg_pace_min_km,

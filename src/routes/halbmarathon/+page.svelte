@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getMetricColors } from '#lib/metrics.ts';
 	import Header from '#lib/components/Header.svelte';
 	import DataHeader from '#lib/components/DataHeader.svelte';
 	import DataList from '#lib/components/DataList.svelte';
@@ -55,7 +56,7 @@
     </DataList>
 </main>
 
-<SongsList run={activeLap ?? halfMarathon} />
+<SongsList run={activeLap ?? halfMarathon} paceColor={getMetricColors([colors.primary, colors.secondary]).pace} />
 
 <style>
 	main {

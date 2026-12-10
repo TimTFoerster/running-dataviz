@@ -1,7 +1,14 @@
 <script lang="ts">
 	import type { SongPlay } from '#lib/runs.ts';
 	import type { GenreCount, SongItem } from '#lib/songs.ts';
-	import { formatEnergy, formatPace, formatPaceChange } from '#lib/metrics.ts';
+	import { songPaceRange } from '#lib/runs.ts';
+	import {
+		formatEnergy,
+		formatPace,
+		formatPaceChange,
+		getRange,
+		type MetricRange
+	} from '#lib/metrics.ts';
 	import SongsListItem, { type SongsListEntry } from './SongsListItem.svelte';
 
 	type SongMetric = 'plays' | 'pace' | 'paceVsUsual' | 'energy';
@@ -12,7 +19,9 @@
 		songs: songItems = null,
 		title = '',
 		subtitle = '',
-		songMetric = 'plays'
+		songMetric = 'plays',
+		paceColor = undefined,
+		paceScale = 'list'
 	}: {
 		/** Run (or lap) whose songs are listed, in the order played, with their pace. */
 		run?: { songs: SongPlay[]; startTime: string } | null;
@@ -24,6 +33,13 @@
 		subtitle?: string;
 		/** What to show per song when listing a genre or `songs`. */
 		songMetric?: SongMetric;
+		/** Color of the pace bars: the page's pace color in the run tiles' metrics. */
+		paceColor?: string;
+		/**
+		 * What the pace bars are scaled against: `list` (fastest song listed = full width,
+		 * slowest = 1 %, to show the differences within a run) or `all` (the same for all songs of all runs).
+		 */
+		paceScale?: 'list' | 'all';
 	} = $props();
 
 	const formatVsUsual = (value: { delta: number } | null) =>
@@ -62,6 +78,7 @@
 		artist: song.artist,
 		image: song.image,
 		stat: songStat(song),
+		pace: songMetric === 'pace' ? song.summary.pace : null,
 		paceDelta: null
 	});
 
@@ -75,6 +92,7 @@
 			artist: song.artist,
 			image: song.cover_url,
 			stat: paceStat(pace),
+			pace,
 			paceDelta:
 				typeof pace === 'number' && typeof previousPace === 'number'
 					? Math.round(pace * 60) - Math.round(previousPace * 60)
@@ -103,6 +121,12 @@
 			return ordered.map(fromSongItem);
 		}
 		return run?.songs.map(fromRunSong) ?? null;
+	});
+
+	const paceRange = $derived.by((): MetricRange => {
+		if (paceScale === 'all') return songPaceRange;
+		const paces = rows?.flatMap((row) => row.pace ?? []) ?? [];
+		return paces.length > 0 ? getRange(paces) : songPaceRange;
 	});
 
 	const formatInBerlin = (value: string, options: Intl.DateTimeFormatOptions) =>
@@ -139,9 +163,9 @@
 	</h2>
 	{#if rows}
 		{#if rows.length > 0}
-			<ul class="songs-list">
+			<ul class="songs-list" style:--pace-color={paceColor}>
 				{#each rows as song (song.key)}
-					<SongsListItem {song} />
+					<SongsListItem {song} {paceRange} />
 				{/each}
 			</ul>
 		{:else}

@@ -8,18 +8,28 @@
 		image: string | null;
 		/** The number left of the cover, e.g. { value: '5:34', unit: 'min/km' } or { value: '3×', unit: 'gehört' }. */
 		stat: { value: string; unit: string; label: string } | null;
+		/** Pace (min/km) drawn as a bar under the row, the longer the faster; null for no bar. */
+		pace: number | null;
 		/** Pace change from the previous song of a run, in s/km (negative = faster); shown above `stat`. */
 		paceDelta: number | null;
 	}
 </script>
 
 <script lang="ts">
-	import { formatPaceChange, METRICS } from '#lib/metrics.ts';
+	import { formatPaceChange, metricScale, type MetricRange } from '#lib/metrics.ts';
 
-	let { song }: { song: SongsListEntry } = $props();
+	let {
+		song,
+		paceRange
+	}: {
+		song: SongsListEntry;
+		/** Pace at full width (min) and at 1 % (max), in min/km. */
+		paceRange: MetricRange;
+	} = $props();
+
+	const paceBarWidth = $derived(metricScale(paceRange, [1, 100], true));
 
 	const delta = $derived(song.paceDelta);
-	const isPace = $derived(song.stat?.unit === METRICS.pace.unit);
 	const deltaLabel = $derived(
 		delta === null
 			? ''
@@ -49,13 +59,13 @@
             </span>
         {/if}
         {#if song.stat}
-            {#if isPace}
-                <span class="material-symbols-outlined pace-icon" aria-hidden="true">{METRICS.pace.icon}</span>
-            {/if}
             <span class="stat-value" aria-label={song.stat.label}>{song.stat.value}</span>
             <span class="stat-unit" aria-hidden="true">{song.stat.unit}</span>
         {/if}
     </span>
+	{#if song.pace !== null}
+		<span class="pace-bar" style:width={`${paceBarWidth(song.pace)}%`} aria-hidden="true"></span>
+	{/if}
 </li>
 
 <style>
@@ -67,27 +77,21 @@
 		align-items: center;
 	}
 
-	/* Delta, value and unit stacked, right-aligned; the pace icon sits left of the value. */
+	/* Delta, value and unit stacked, right-aligned against the row's end. */
 	.song-stat {
-		display: grid;
-		grid-template-columns: auto auto;
-		column-gap: 0.5rem;
-		align-items: center;
-		justify-items: end;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
 		line-height: 1.15;
 		text-align: right;
 	}
 
-	.pace-delta,
-	.stat-value,
-	.stat-unit {
-		grid-column: 2;
-	}
-
-	.pace-icon {
-		grid-column: 1;
-		font-size: 1.25rem;
-		font-variation-settings: 'FILL' 1;
+	/* Pace as a bar along the bottom of the row. */
+	.pace-bar {
+		grid-column: 1 / -1;
+		justify-self: start;
+		height: 0.35rem;
+		background-color: var(--pace-color, var(--green));
 	}
 
 	.pace-delta {

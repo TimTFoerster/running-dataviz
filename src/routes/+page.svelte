@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getMetricColors } from '#lib/metrics.ts';
 	import Header from '#lib/components/Header.svelte';
 	import StorySection from '#lib/components/StorySection.svelte';
 	import RunMap from '#lib/components/RunMap.svelte';
@@ -260,6 +261,7 @@
 	/>
 {:else}
 	<SongsList
+		paceColor={getMetricColors([colors.primary, colors.secondary]).pace}
 		run={shownRun}
 		genre={activeGenre}
 		songs={showAllSongs ? songsByEnergy : null}
