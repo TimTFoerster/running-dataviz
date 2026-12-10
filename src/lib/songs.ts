@@ -59,10 +59,26 @@ export interface SongItem {
 	 */
 	paceVsUsual: { delta: number; count: number } | null;
 	/**
-	 * How closely my cadence followed the song's BPM: average distance between the two over
-	 * the song, in steps per minute (0 = every step on the beat); null without BPM or timeline.
+	 * The song's beat as steps per minute: its BPM, halved or doubled when that is closer to my
+	 * cadence (running at 170 steps to an 85 BPM song is still on the beat); null without BPM.
+	 */
+	stepTempo: number | null;
+	/**
+	 * How closely my cadence followed the beat: average distance between cadence and
+	 * `stepTempo` over the song, in steps per minute (0 = every step on the beat);
+	 * null without BPM or timeline.
 	 */
 	cadenceVsBpm: number | null;
+}
+
+/** Ways a step can fall on the beat: one step per two beats, per beat, or two per beat. */
+const STEPS_PER_BEAT = [0.5, 1, 2];
+
+/** The BPM, scaled by STEPS_PER_BEAT to the value closest to the cadence. */
+function toStepTempo(bpm: number, cadence: number) {
+	return STEPS_PER_BEAT.map((factor) => bpm * factor).reduce((best, tempo) =>
+		Math.abs(tempo - cadence) < Math.abs(best - cadence) ? tempo : best
+	);
 }
 
 interface Play extends SongPlay {
@@ -120,6 +136,8 @@ function toSongItem(id: string, plays: Play[]): SongItem {
 	const previousPace = average(comparedPlays, (play) => play.previousSongPace);
 	const bpm = average(plays, (play) => play.bpm);
 	const cadenceTimeline = songTimelines[id]?.cadence;
+	const cadence = average(plays, (play) => play.run_avg_cadence_spm);
+	const stepTempo = bpm !== null && cadence !== null ? toStepTempo(bpm, cadence) : null;
 
 	return {
 		id,
@@ -136,7 +154,7 @@ function toSongItem(id: string, plays: Play[]): SongItem {
 			pace: average(plays, (play) => play.run_avg_pace_min_km),
 			distance: (average(plays, (play) => play.run_distance_m) ?? 0) / 1000,
 			heartRate: average(plays, (play) => play.run_avg_heart_rate) ?? 0,
-			cadence: average(plays, (play) => play.run_avg_cadence_spm) ?? 0,
+			cadence: cadence ?? 0,
 			bpm,
 			energy: average(plays, (play) => play.energy)
 		},
@@ -158,9 +176,10 @@ function toSongItem(id: string, plays: Play[]): SongItem {
 				}
 			: null,
 		paceVsUsual: songTimelines[id]?.paceVsUsual ?? null,
+		stepTempo,
 		cadenceVsBpm:
-			bpm !== null && cadenceTimeline
-				? (mean(cadenceTimeline, (cadence) => Math.abs(cadence - bpm)) ?? null)
+			stepTempo !== null && cadenceTimeline
+				? (mean(cadenceTimeline, (value) => Math.abs(value - stepTempo)) ?? null)
 				: null
 	};
 }

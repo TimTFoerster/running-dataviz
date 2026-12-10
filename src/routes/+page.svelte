@@ -138,7 +138,7 @@
         <div class="diagram-container">
             <DiagramHeader
                 title="Songs, bei denen ich im Takt gelaufen bin"
-                description="Wie nah meine Schrittfrequenz (durchgezogen) am Tempo des Songs (BPM, gestrichelt) lag, über den ganzen Song gemittelt."
+                description="Wie nah meine Schrittfrequenz (durchgezogen) am Takt des Songs (gestrichelt) lag, über den ganzen Song gemittelt. Halbes und doppeltes Tempo zählen auch: 170 Schritte zu 85 BPM sind ebenfalls im Takt."
             />
             <SongsGrid
                 filter="cadenceVsBpm"

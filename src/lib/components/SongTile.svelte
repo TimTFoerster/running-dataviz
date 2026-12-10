@@ -93,6 +93,10 @@
 
 	const metrics = $derived.by(() => {
 		const { pace, heartRate, cadence, bpm } = song.summary;
+		// The beat line sits at the song's tempo in steps (half or double the BPM if closer).
+		const { stepTempo } = song;
+		const tempoFactor =
+			bpm === null || stepTempo === null || stepTempo === bpm ? '' : stepTempo > bpm ? '×2' : '÷2';
 		const formattedPace = formatPace(pace);
 		const values: Record<SongMetricKey, { display: string; accessible: string }> = {
 			pace: {
@@ -108,14 +112,22 @@
 				accessible: `${Math.round(cadence)} Schritte pro Minute`
 			},
 			bpm: {
-				display: bpm === null ? '–' : `${Math.round(bpm)}`,
-				accessible: bpm === null ? 'nicht verfügbar' : `${Math.round(bpm)} BPM`
+				display: bpm === null ? '–' : `${Math.round(bpm)}${tempoFactor}`,
+				accessible:
+					bpm === null
+						? 'nicht verfügbar'
+						: `${Math.round(bpm)} BPM${tempoFactor ? `, als Schritte ${tempoFactor}` : ''}`
 			}
 		};
 
 		return metricKeys.map((key) => {
 			// BPM is a single value per song: draw it as a flat line.
-			const series = key === 'bpm' ? (bpm === null ? undefined : [bpm, bpm]) : song.timeline?.[key];
+			const series =
+				key === 'bpm'
+					? stepTempo === null
+						? undefined
+						: [stepTempo, stepTempo]
+					: song.timeline?.[key];
 			const range = timelineRanges?.[key];
 			const y = range && metricScale(range, [LINE_BOTTOM, LINE_TOP], METRICS[key].inverted);
 			const path = series && y ? seriesPath(series, y) : null;
