@@ -2,7 +2,7 @@
 	import type { PageId } from './ShowMoreTile.svelte';
 	import TileGrid from './TileGrid.svelte';
 	import RunTile from './RunTile.svelte';
-	import { olympiaparkRuns, type RunItem, type RunSummary } from '#lib/runs.ts';
+	import { olympiaparkRuns, type RunItem, type RunMilestone, type RunSummary } from '#lib/runs.ts';
 	import {
 		getMetricColors,
 		getRange,
@@ -26,7 +26,8 @@
 		sortDirection = 'asc',
 		limit = null,
 		layout = 'grid',
-		descriptions = {}
+		descriptions = {},
+		milestones = {}
 	}: {
 		/** Runs (or laps) to show; defaults to all Olympiapark runs. */
 		runs?: RunItem[];
@@ -46,6 +47,8 @@
 		layout?: 'grid' | 'list';
 		/** Extra text per run id, shown under date and distance in the `list` layout. */
 		descriptions?: Record<string, string>;
+		/** Badges per run id, e.g. the first run over 10 km. */
+		milestones?: Record<string, RunMilestone[]>;
 		/** Adds a last tile linking to this page ("Mehr anzeigen"). */
 		moreLink?: PageId;
 	} = $props();
@@ -112,7 +115,14 @@
 				</div>
 			</div>
 		{:else}
-			<RunTile {run} {metricRanges} {metricColors} {showDistanceBestMarker} {...tileProps} />
+			<RunTile
+				{run}
+				{metricRanges}
+				{metricColors}
+				{showDistanceBestMarker}
+				milestones={milestones[run.id]}
+				{...tileProps}
+			/>
 		{/if}
 	{/snippet}
 </TileGrid>

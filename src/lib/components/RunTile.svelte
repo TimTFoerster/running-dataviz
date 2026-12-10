@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { RunItem } from '#lib/runs.ts';
+	import type { RunItem, RunMilestone } from '#lib/runs.ts';
 	import type { TileProps } from './TileGrid.svelte';
 	import MeterBars from './MeterBars.svelte';
 	import {
@@ -19,6 +19,7 @@
 		metricColors,
 		showDistanceBestMarker = true,
 		showMetrics = true,
+		milestones = [],
 		selected,
 		previewMetric = null,
 		onSelect,
@@ -31,6 +32,8 @@
 		showDistanceBestMarker?: boolean;
 		/** Show the metric bars on hover and the best-value badges; off for a route-only tile. */
 		showMetrics?: boolean;
+		/** Distances reached on this run, shown as badges. */
+		milestones?: RunMilestone[];
 	} = $props();
 
 	/** Meter heights in %: the worst value gets a stub of 20 %, the best fills the tile. */
@@ -86,6 +89,9 @@
 	});
 
 	const bestMetrics = $derived(metrics.filter((metric) => metric.isBest));
+	const milestoneText = $derived(
+		milestones.length > 0 ? `, ${milestones.map((m) => m.description).join(', ')}` : ''
+	);
 </script>
 
 <button
@@ -93,7 +99,7 @@
 	class="run-tile meter-tile"
 	class:selected
 	class:metric-preview={previewMetric !== null}
-	aria-label={`${run.label}: ${metrics.map((metric) => `${metric.label} ${metric.accessibleValue}`).join(', ')}${selected ? ', ausgewählt' : ''}`}
+	aria-label={`${run.label}: ${metrics.map((metric) => `${metric.label} ${metric.accessibleValue}`).join(', ')}${milestoneText}${selected ? ', ausgewählt' : ''}`}
 	aria-pressed={selected}
 	onclick={() => onSelect(run.id)}
 	onpointerenter={() => onHover(run.id)}
@@ -121,9 +127,27 @@
 				{/each}
 			</div>
 		{/if}
-		{#if !run.hasMusic}
-			<div class="songs-badge" aria-hidden="true">
-				<span class="material-symbols-outlined">music_off</span>
+		{#if (showMetrics && milestones.length > 0) || !run.hasMusic}
+			<div class="top-right-badges" aria-hidden="true">
+				{#if showMetrics}
+					{#each milestones as milestone (milestone.key)}
+						<span
+							class="best-metric milestone"
+							style:--best-metric-color={metricColors[milestone.metric]}
+							title={milestone.description}
+						>
+							<span class="material-symbols-outlined" aria-hidden="true">
+								{METRICS[milestone.metric].icon}
+							</span>
+							{milestone.label}
+						</span>
+					{/each}
+				{/if}
+				{#if !run.hasMusic}
+					<span class="songs-badge">
+						<span class="material-symbols-outlined">music_off</span>
+					</span>
+				{/if}
 			</div>
 		{/if}
 	{/if}
@@ -183,17 +207,25 @@
 	.run-tile:hover .best-metrics,
 	.run-tile:focus-visible .best-metrics,
 	.run-tile.metric-preview .best-metrics,
-	.run-tile:hover .songs-badge,
-	.run-tile:focus-visible .songs-badge,
-	.run-tile.metric-preview .songs-badge {
+	.run-tile:hover .top-right-badges,
+	.run-tile:focus-visible .top-right-badges,
+	.run-tile.metric-preview .top-right-badges {
 		display: none;
 	}
 
-	.songs-badge {
+	.top-right-badges {
 		position: absolute;
 		z-index: 1;
 		top: 0.35rem;
 		right: 0.35rem;
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: 0.2rem;
+		pointer-events: none;
+	}
+
+	.songs-badge {
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -224,6 +256,12 @@
 	.best-metric .material-symbols-outlined {
 		font-size: 1rem;
 		font-variation-settings: 'FILL' 1;
+	}
+
+	.milestone {
+		gap: 0.2rem;
+		font-size: 0.8rem;
+		white-space: nowrap;
 	}
 
 	.best-metric .best-icon {

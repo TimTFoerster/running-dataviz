@@ -127,3 +127,32 @@ export const totalDistanceKm = runsAnalysis.reduce(
 	(total, run) => total + run.summary.distance_km,
 	0
 );
+
+/** A distance reached on a run, shown as a badge on the run's tile. */
+export interface RunMilestone {
+	key: string;
+	/** Metric whose icon and color the badge uses. */
+	metric: 'distance';
+	/** Short badge text. */
+	label: string;
+	/** Full text for screen readers and the tooltip. */
+	description: string;
+}
+
+/** Distances (km) that earn a badge; a run gets only the longest one it passed. */
+const MILESTONE_DISTANCES = [15, 10];
+
+/** Badges for Olympiapark runs over 10 km or 15 km. */
+export const olympiaparkMilestones: Record<string, RunMilestone[]> = Object.fromEntries(
+	olympiaparkRuns.flatMap((run) => {
+		const km = MILESTONE_DISTANCES.find((distance) => run.summary.distance >= distance);
+		if (km === undefined) return [];
+		const milestone: RunMilestone = {
+			key: `distance-${km}`,
+			metric: 'distance',
+			label: `${km} km+`,
+			description: `Lauf über ${km} km`
+		};
+		return [[run.id, [milestone]]];
+	})
+);

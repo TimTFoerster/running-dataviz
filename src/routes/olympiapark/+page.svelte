@@ -8,7 +8,7 @@
 	import SongsList from '#lib/components/SongsList.svelte';
 	import { PAGE_COLORS } from '#lib/constants.js';
 	import { olympiaparkPageLandmarks, runTracks } from '#lib/runTracks.ts';
-	import type { RunItem } from '#lib/runs.ts';
+	import { olympiaparkMilestones, type RunItem } from '#lib/runs.ts';
 
 	const subtitles = [
 		'Alle Läufe, die ich im und um den Olympia-park gemacht habe.',
@@ -45,7 +45,12 @@
 		{/snippet}
 	</DataHeader>
     <DataList color={colors.primary}>
-        <RunsGrid bind:activeRun color={colors.primary} tileColor={colors.secondary} />
+        <RunsGrid
+            bind:activeRun
+            color={colors.primary}
+            tileColor={colors.secondary}
+            milestones={olympiaparkMilestones}
+        />
     </DataList>
 </main>
 
