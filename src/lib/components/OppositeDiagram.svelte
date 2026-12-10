@@ -1,3 +1,12 @@
+<script lang="ts" module>
+	/** Dot colors: where in a run the song was played. */
+	export const SONG_POSITION_LEGEND = [
+		{ color: 'var(--green)', text: 'Erster Song im Training', type: 'dot' },
+		{ color: 'var(--orange)', text: 'Letzter Song im Training', type: 'dot' },
+		{ color: 'var(--blue)', text: 'Irgendwann im Training', type: 'dot' }
+	] as const;
+</script>
+
 <script lang="ts">
 	import { extent, scaleLinear, scalePow } from 'd3';
 	import { BASE_COLORS } from '#lib/constants.js';
@@ -7,12 +16,6 @@
 	import Legend from './Legend.svelte';
 	import DiagramHeader from '#lib/components/DiagramHeader.svelte';
 
-	const legendItems = [
-		{ color: 'var(--green)', text: 'Erster Song', type: 'dot' },
-		{ color: 'var(--orange)', text: 'Letzter Song', type: 'dot' },
-		{ color: 'var(--blue)', text: 'Mittendrin', type: 'dot' }
-	] as const;
-
 	let {
 		id = 'opposite-diagram',
 		title = 'Song-Energie',
@@ -21,7 +24,8 @@
 		hoveredId = $bindable(null),
 		allSongsHovered = $bindable(false),
 		allSongsSelected = $bindable(false),
-		selectedId = $bindable(null)
+		selectedId = $bindable(null),
+		showHeader = true
 	}: {
 		id?: string;
 		title?: string;
@@ -35,7 +39,11 @@
 		allSongsHovered?: boolean;
 		/** The diagram's background was clicked: all its songs are selected. */
 		allSongsSelected?: boolean;
+		/** Show the title and legend above the plot; off when the page shows them elsewhere. */
+		showHeader?: boolean;
 	} = $props();
+
+	const legendItems = SONG_POSITION_LEGEND;
 
 	/** Songs that opened or closed a run (counting completed plays only). */
 	const completedSongsPerRun = runsAnalysis.map((run) =>
@@ -99,7 +107,7 @@
 				]
 	);
 
-	const plot = { left: 60, right: 60, top: 42, bottom: 42, width: 700, height: 400 };
+	const plot = { left: 60, right: 60, top: 42, bottom: 42, width: 700, height: 600 };
 	const plotWidth = plot.width - plot.left - plot.right;
 	const plotHeight = plot.height - plot.top - plot.bottom;
 	/** Keeps dots off the edges of the plot area. */
@@ -116,14 +124,16 @@
 		.range([plot.top + plotHeight - pointInset, plot.top + pointInset]);
 </script>
 
-<article class="diagram" aria-labelledby={`${id}-title`}>
-	<DiagramHeader
-		title="Song-Energie vs. Pace"
-		titleAside={`${songPoints.length} Songs`}
-		description="Jeder Punkt steht für einen im Training gehörten Song."
-	/>
+<article class="diagram" aria-label="Song-Energie vs. Pace">
+	{#if showHeader}
+		<DiagramHeader
+			title="Song-Energie vs. Pace"
+			titleAside={`${songPoints.length} Songs`}
+			description="Jeder Punkt steht für einen im Training gehörten Song."
+		/>
 
-	<Legend title="Gehört als:" {legendItems} />
+		<Legend title="Gehört als:" {legendItems} />
+	{/if}
 
 	<figure>
 		<svg
@@ -180,7 +190,7 @@
 				marker-end={`url(#${id}-axis-arrow)`}
 			/>
 			<text x={plot.width / 2} y={plot.top - 30} text-anchor="middle" class="direction-label">
-				Hohe Energie
+				Hohe Song-Energie
 			</text>
 			<text
 				x={plot.width / 2}
@@ -188,7 +198,7 @@
 				text-anchor="middle"
 				class="direction-label"
 			>
-				Niedrige Energie
+				Niedrige Song-Energie
 			</text>
 			<text
 				x={plot.left - 45}
@@ -197,7 +207,7 @@
 				transform={`rotate(-90 ${plot.left - 45} ${plot.height / 2})`}
 				class="direction-label"
 			>
-				Langsamer
+				Langsamer Lauf
 			</text>
 			<text
 				x={plot.width - plot.right + 45}
@@ -206,7 +216,7 @@
 				transform={`rotate(90 ${plot.width - plot.right + 45} ${plot.height / 2})`}
 				class="direction-label"
 			>
-				Schneller
+				Schneller Lauf
 			</text>
 			{#each orderedPoints as song (song.id)}
 				<circle

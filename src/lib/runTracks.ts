@@ -117,3 +117,20 @@ export const halfMarathonTracks: RunTrack[] = halfMarathonSvgEntries.map(([path,
 		.replace('<svg ', '<svg class="route-svg" ')
 		.replaceAll('stroke="#111827"', 'stroke="currentColor"')
 }));
+
+/**
+ * Area of the large Olympiapark map on the index page, in track units (x, y, width, height).
+ * Change it to crop or widen the map: routes, map and annotations all follow.
+ */
+export const olympiaparkMapView: ViewBox = [255, 70, 660, 940];
+
+/** Landmarks labelled on the Olympiapark map, placed by hand in track units. */
+export const olympiaparkLandmarks: { label: string; x: number; y: number }[] = [
+	{ label: 'Olympisches Dorf', x: 563, y: 287 },
+	{ label: 'TUM Campus', x: 511, y: 372 },
+	{ label: 'Olympiahalle', x: 611, y: 517 },
+	{ label: 'Olympiastadion', x: 500, y: 581 },
+	{ label: 'Olympiasee', x: 654, y: 619 },
+	{ label: 'Olympiaberg', x: 622, y: 743 },
+	{ label: 'Tollwood-Gelände', x: 605, y: 884 }
+];

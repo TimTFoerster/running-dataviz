@@ -7,11 +7,19 @@
 		type: LegendItemType;
 	}
 
-	let { title = 'Legende', legendItems }: { title?: string; legendItems: readonly LegendItem[] } =
-		$props();
+	let {
+		title = 'Legende',
+		legendItems,
+		layout = 'row'
+	}: {
+		title?: string;
+		legendItems: readonly LegendItem[];
+		/** `row`: title and items side by side; `column`: stacked, e.g. in a narrow text column. */
+		layout?: 'row' | 'column';
+	} = $props();
 </script>
 
-<section class="legend-section">
+<section class="legend-section" class:column={layout === 'column'}>
 	<h3>{title}</h3>
 	<ul class="legend">
 		{#each legendItems as item (item.text)}
@@ -32,20 +40,26 @@
 <style>
 	.legend-section {
 		display: flex;
-        flex-direction: row;
+		flex-direction: row;
 		justify-content: space-between;
-        align-items: baseline;
-        font-size: 1rem;
+		align-items: baseline;
+		font-size: 1rem;
+        margin-top: 1rem;
+	}
+
+	.legend-section.column,
+	.legend-section.column .legend {
+		flex-direction: column;
+		gap: 0.5rem;
 	}
 
 	h3 {
-		margin: 0 0 0.75rem;
 		font-weight: 400;
 	}
 
 	.legend {
 		display: flex;
-        flex-direction: row;
+		flex-direction: row;
 		gap: 1.5rem;
 		margin: 0;
 		padding: 0;

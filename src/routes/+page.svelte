@@ -1,23 +1,25 @@
 <script lang="ts">
 	import Header from '#lib/components/Header.svelte';
-	import DataHeader from '#lib/components/DataHeader.svelte';
-	import DataList from '#lib/components/DataList.svelte';
-	import DiagramHeader from '#lib/components/DiagramHeader.svelte';
-	import OppositeDiagram from '#lib/components/OppositeDiagram.svelte';
+	import StorySection from '#lib/components/StorySection.svelte';
+	import RunMap from '#lib/components/RunMap.svelte';
+	import Legend from '#lib/components/Legend.svelte';
+	import MetricLegend from '#lib/components/MetricLegend.svelte';
+	import OppositeDiagram, { SONG_POSITION_LEGEND } from '#lib/components/OppositeDiagram.svelte';
 	import RunsGrid from '#lib/components/RunsGrid.svelte';
     import SongsGrid from '#lib/components/SongsGrid.svelte';
 	import GenreRace from '#lib/components/GenreRace.svelte';
 	import SongsList from '#lib/components/SongsList.svelte';
 	import SongDetails from '#lib/components/SongDetails.svelte';
 	import { COLOR_VARS, PAGE_COLORS } from '#lib/constants.js';
-	import { olympiaparkMap, runTracks } from '#lib/runTracks.ts';
+	import {
+		olympiaparkLandmarks,
+		olympiaparkMap,
+		olympiaparkMapView,
+		runTracks
+	} from '#lib/runTracks.ts';
 	import { runCount, totalDistanceKm, type RunItem } from '#lib/runs.ts';
 	import { songsByEnergy, songsById, type GenreCount, type SongItem } from '#lib/songs.ts';
 
-	const subtitles = [
-		'In der ersten Jahreshälfte 2026 habe ich für den Münchner Halbmarathon trainiert. Das Training fand zum Großteil im Olympiapark statt',
-		'Wie hat das Hören von Musik meine Läufe beeinflusst?'
-	];
 	const colors = PAGE_COLORS.index;
 
 	let activeRun = $state<RunItem>();
@@ -49,130 +51,144 @@
 	<Header />
 </header>
 
-<main style:--page-primary={colors.primary} style:--page-secondary={colors.secondary}>
-    <DataHeader
-        title="Meine kleine Olympiade"
-        {subtitles}
-        color={colors.primary}
-        tracks={runTracks}
-        map={olympiaparkMap}
-        hasImage={true}
-    />
+<main class="story" style:--page-primary={colors.primary} style:--page-secondary={colors.secondary}>
+    <h1>Meine kleine Olympiade</h1>
 
-    <DataList color={colors.primary}>
+    <StorySection description="In der ersten Jahreshälfte 2026 habe ich für einen Halbmarathon im Olympiapark trainiert. Dabei habe ich fast immer Musik gehört. Jetzt möchte ich wissen, wie sich das auf meine Läufe ausgewirkt hat.">
         <div class="stats" aria-label="Zusammenfassung">
             <div><strong>{Math.round(totalDistanceKm)}</strong><span>km gelaufen</span></div>
-            <div>
-                <strong>{runCount}</strong><span>Trainingsläufe</span>
-            </div>
+            <div><strong>{runCount}</strong><span>Trainingsläufe</span></div>
             <div><strong>{playedSongCount}</strong><span>Songs gehört</span></div>
         </div>
-        <div class="diagram-container">
-            <OppositeDiagram
-                id="song-energy"
-                bind:songCount={playedSongCount}
-                bind:hoveredId={diagramHoveredId}
-                bind:selectedId={diagramSelectedId}
-                bind:allSongsHovered
-                bind:allSongsSelected
-            />
-        </div>
-        <div class="diagram-container">
-            <DiagramHeader
-                title="Meine 5 schnellsten Läufe"
-                description="Sortiert nach Pace"
-            />
-            <RunsGrid
-                bind:activeRun
-                color={colors.primary}
-                tileColor={colors.secondary}
-                sortBy="pace"
-                limit={5}
-            />
-        </div>
-        <div class="diagram-container">
-            <DiagramHeader
-                title="Meine 5 schnellsten Songs"
-                description="Sortiert nach Pace"
-            />
-            <SongsGrid
-                filter="played"
-                sortBy="pace"
-                limit={5}
-                bind:activeSong={gridSong}
-                color={colors.primary}
-                tileColor={colors.secondary}
-                metrics={["pace"]}
-            />
-        </div>
-        <div class="diagram-container">
-            <DiagramHeader
-                title="Songs, die mich am meisten beschleunigt haben"
-                description="Meine Pace während eines Songs, verglichen mit meiner üblichen Pace an denselben Stellen. Ohne den ersten und letzten Song eines Laufs und ohne selten gelaufene Strecken."
-            />
-            <SongsGrid
-                filter="paceIncrease"
-                sortBy="paceVsUsual"
-                limit={5}
-                bind:activeSong={paceIncreaseSong}
-                color={colors.primary}
-                tileColor={colors.secondary}
-                metrics={["pace"]}
-            />
-        </div>
-        <div class="diagram-container">
-            <DiagramHeader
-                title="Songs, die mich am meisten gebremst haben"
-                description="Meine Pace während eines Songs, verglichen mit meiner üblichen Pace an denselben Stellen. Ohne den ersten und letzten Song eines Laufs und ohne selten gelaufene Strecken."
-            />
-            <SongsGrid
-                filter="paceDecrease"
-                sortBy="paceVsUsual"
-                sortDirection="desc"
-                limit={5}
-                bind:activeSong={paceDecreaseSong}
-                color={colors.primary}
-                tileColor={colors.secondary}
-                metrics={["pace"]}
-            />
-        </div>
-        <div class="diagram-container">
-            <DiagramHeader
-                title="Songs, die zu meiner Kadenz passen (change me)"
-                description="Wie nah meine Schrittfrequenz (durchgezogen) am Takt des Songs (gestrichelt) lag, über den ganzen Song gemittelt. Halbes und doppeltes Tempo zählen auch: 170 Schritte zu 85 BPM sind ebenfalls im Takt."
-            />
-            <SongsGrid
-                filter="cadenceVsBpm"
-                sortBy="cadenceVsBpm"
-                limit={5}
-                bind:activeSong={cadenceSong}
-                color={colors.primary}
-                tileColor={colors.secondary}
-                metrics={["cadence", "bpm"]}
-            />
-        </div>
-        <div class="diagram-container">
-            <DiagramHeader
-                title="Genre-Rennen"
-                description="Welches Genre habe ich beim Laufen am häufigsten gehört?"
-            />
-            <GenreRace top={5} showSubgenres={true} bind:activeGenre={playsGenre} />
-        </div>
-        <div class="diagram-container">
-            <DiagramHeader
-                title="Genre-Rennen nach Pace"
-                description="Bei welchem Genre bin ich im Schnitt am schnellsten gelaufen?"
-            />
-            <GenreRace color={COLOR_VARS.green} metric="pace" top={5} showSubgenres={false} bind:activeGenre={paceGenre} />
-        </div>
-        <div class="diagram-container">
-            <DiagramHeader
-                title="Genre-Rennen gegen meine übliche Pace"
-                description="Bei welchem Genre bin ich schneller gelaufen als sonst an denselben Stellen? Ohne den ersten und letzten Song eines Laufs und ohne selten gelaufene Strecken."
-            />
-            <GenreRace color={COLOR_VARS.darkGreen} metric="paceVsUsual" top={5} showSubgenres={false} bind:activeGenre={usualPaceGenre} />
-        </div>
-    </DataList>
+    </StorySection>
+
+    <StorySection description="Der Großteil meines Trainings fand im Olympiapark statt, wo ich immer wieder ähnliche Strecken gelaufen bin.">
+        <RunMap
+            tracks={runTracks}
+            map={olympiaparkMap}
+            view={olympiaparkMapView}
+            annotations={olympiaparkLandmarks}
+            activeRunId={activeRun?.id}
+            trackColor="var(--yellow)"
+            trackOpacity={0.5}
+            trackBlend="normal"
+            trackStrokeWidth={3}
+            ariaLabel="Karte des Olympiaparks mit allen Trainingsläufen. Häufig gelaufene Strecken sind kräftiger."
+        />
+    </StorySection>
+
+    <StorySection title="Auswertung" headingLevel={2}>
+        <p class="hint">Bewege deine Maus bei den Auswertungen auf die Inhalte, um Details anzuzeigen</p>
+    </StorySection>
+
+    <StorySection
+        title="Meine schnellsten Läufe"
+        subtitle="Sortiert nach Pace"
+        description="Pace: Geschwindigkeit eines Läufers in Minuten pro Kilometer. Je niedriger die Zahl, desto schneller"
+    >
+        {#snippet aside()}
+            <MetricLegend color={colors.primary} tileColor={colors.secondary} />
+        {/snippet}
+        <RunsGrid
+            bind:activeRun
+            color={colors.primary}
+            tileColor={colors.secondary}
+            sortBy="pace"
+            limit={5}
+        />
+    </StorySection>
+
+    <StorySection title="Meine 5 schnellsten Songs" subtitle="Sortiert nach Pace">
+        <SongsGrid
+            filter="played"
+            sortBy="pace"
+            limit={5}
+            bind:activeSong={gridSong}
+            color={colors.primary}
+            tileColor={colors.secondary}
+            metrics={["pace"]}
+        />
+    </StorySection>
+
+    <StorySection
+        title="Song-Energie vs. Pace"
+        subtitle="{playedSongCount} Songs"
+        description="Spotify bewertet Songs nach 'Energie'. Jeder Punkt steht für einen im Training gehörten Song."
+    >
+        {#snippet aside()}
+            <Legend title="Gehört als:" legendItems={SONG_POSITION_LEGEND} layout="column" />
+        {/snippet}
+        <OppositeDiagram
+            id="song-energy"
+            showHeader={false}
+            bind:songCount={playedSongCount}
+            bind:hoveredId={diagramHoveredId}
+            bind:selectedId={diagramSelectedId}
+            bind:allSongsHovered
+            bind:allSongsSelected
+        />
+    </StorySection>
+
+    <StorySection
+        title="Songs, die mich am meisten beschleunigt haben"
+        description="Meine Pace während eines Songs, verglichen mit meiner üblichen Pace an denselben Stellen. Ohne den ersten und letzten Song eines Laufs und ohne selten gelaufene Strecken."
+    >
+        <SongsGrid
+            filter="paceIncrease"
+            sortBy="paceVsUsual"
+            limit={5}
+            bind:activeSong={paceIncreaseSong}
+            color={colors.primary}
+            tileColor={colors.secondary}
+            metrics={["pace"]}
+        />
+    </StorySection>
+
+    <StorySection
+        title="Songs, die mich am meisten gebremst haben"
+        description="Meine Pace während eines Songs, verglichen mit meiner üblichen Pace an denselben Stellen. Ohne den ersten und letzten Song eines Laufs und ohne selten gelaufene Strecken."
+    >
+        <SongsGrid
+            filter="paceDecrease"
+            sortBy="paceVsUsual"
+            sortDirection="desc"
+            limit={5}
+            bind:activeSong={paceDecreaseSong}
+            color={colors.primary}
+            tileColor={colors.secondary}
+            metrics={["pace"]}
+        />
+    </StorySection>
+
+    <StorySection
+        title="Songs, die zu meiner Kadenz passen (change me)"
+        description="Wie nah meine Schrittfrequenz (durchgezogen) am Takt des Songs (gestrichelt) lag, über den ganzen Song gemittelt. Halbes und doppeltes Tempo zählen auch: 170 Schritte zu 85 BPM sind ebenfalls im Takt."
+    >
+        <SongsGrid
+            filter="cadenceVsBpm"
+            sortBy="cadenceVsBpm"
+            limit={5}
+            bind:activeSong={cadenceSong}
+            color={colors.primary}
+            tileColor={colors.secondary}
+            metrics={["cadence", "bpm"]}
+        />
+    </StorySection>
+
+    <StorySection title="Genre-Rennen" description="Welches Genre habe ich beim Laufen am häufigsten gehört?">
+        <GenreRace top={5} showSubgenres={true} bind:activeGenre={playsGenre} />
+    </StorySection>
+
+    <StorySection title="Genre-Rennen nach Pace" description="Bei welchem Genre bin ich im Schnitt am schnellsten gelaufen?">
+        <GenreRace color={COLOR_VARS.green} metric="pace" top={5} showSubgenres={false} bind:activeGenre={paceGenre} />
+    </StorySection>
+
+    <StorySection
+        title="Genre-Rennen gegen meine übliche Pace"
+        description="Bei welchem Genre bin ich schneller gelaufen als sonst an denselben Stellen? Ohne den ersten und letzten Song eines Laufs und ohne selten gelaufene Strecken."
+    >
+        <GenreRace color={COLOR_VARS.darkGreen} metric="paceVsUsual" top={5} showSubgenres={false} bind:activeGenre={usualPaceGenre} />
+    </StorySection>
 </main>
 
 {#if activeSong}
@@ -193,18 +209,28 @@
 {/if}
 
 <style>
-
-	main {
+	/* Text column on the left, diagrams and tiles on the right (see StorySection). */
+	.story {
+		container: story / inline-size;
+		display: flex;
+		flex-direction: column;
+		gap: 4rem;
+		width: 100%;
+		max-width: 60rem;
+		height: 100vh;
+		overflow-y: auto;
+		padding: 1rem 2rem 4rem;
 		background-color: var(--page-primary);
+		color: var(--light);
+	}
 
-        display: flex;
-        flex-direction: row;
-
-        width: 100%;
+	.story h1 {
+		line-height: 1.1;
 	}
 
 	.stats {
 		display: flex;
+		justify-content: space-between;
 		gap: 1.5rem;
 	}
 
@@ -225,9 +251,7 @@
 		font-size: 0.9rem;
 	}
 
-    .diagram-container {
-        display: flex;
-        flex-direction: column;
-        gap:1rem;
-    }
+	.hint {
+		font-size: 1rem;
+	}
 </style>
