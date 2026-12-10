@@ -1,9 +1,9 @@
 <script lang="ts">
 	import type { SongPlay } from '#lib/runs.ts';
 	import type { GenreCount, SongItem } from '#lib/songs.ts';
-	import { formatEnergy, formatPace } from '#lib/metrics.ts';
+	import { formatEnergy, formatPace, formatPaceChange } from '#lib/metrics.ts';
 
-	type SongMetric = 'plays' | 'pace' | 'energy';
+	type SongMetric = 'plays' | 'pace' | 'paceVsUsual' | 'energy';
 
 	/** One row of the list, whatever it was built from. */
 	interface ListSong {
@@ -37,6 +37,9 @@
 		songMetric?: SongMetric;
 	} = $props();
 
+	const formatVsUsual = (value: { delta: number } | null) =>
+		value ? `${formatPaceChange(value.delta)} min/km ggü. üblich` : 'kein Vergleich';
+
 	const fromSongItem = (song: SongItem): ListSong => ({
 		key: song.id,
 		title: song.label,
@@ -48,7 +51,9 @@
 				? `${song.playCount}× gehört`
 				: songMetric === 'energy'
 					? `Energie ${formatEnergy(song.summary.energy)}`
-					: null
+					: songMetric === 'paceVsUsual'
+						? formatVsUsual(song.paceVsUsual)
+						: null
 	});
 
 	const fromRunSong = (song: SongPlay, index: number): ListSong => ({
@@ -62,6 +67,13 @@
 
 	const byPace = (songA: SongItem, songB: SongItem) =>
 		(songA.summary.pace ?? Infinity) - (songB.summary.pace ?? Infinity);
+	const byPaceVsUsual = (songA: SongItem, songB: SongItem) =>
+		(songA.paceVsUsual?.delta ?? Infinity) - (songB.paceVsUsual?.delta ?? Infinity);
+	/** Genre songs come most played first; by pace, fastest first (unknown last). */
+	const genreOrder: Partial<Record<SongMetric, (songA: SongItem, songB: SongItem) => number>> = {
+		pace: byPace,
+		paceVsUsual: byPaceVsUsual
+	};
 
 	/** Which source is listed: `songs` first, then `genre`, then `run`. */
 	const source = $derived(songItems ? 'songs' : genre ? 'genre' : run ? 'run' : null);
@@ -69,8 +81,8 @@
 	const rows = $derived.by((): ListSong[] | null => {
 		if (songItems) return songItems.map(fromSongItem);
 		if (genre) {
-			// Genre songs come most played first; by pace, fastest first (unknown pace last).
-			const ordered = songMetric === 'pace' ? [...genre.songs].sort(byPace) : genre.songs;
+			const order = genreOrder[songMetric];
+			const ordered = order ? [...genre.songs].sort(order) : genre.songs;
 			return ordered.map(fromSongItem);
 		}
 		return run?.songs.map(fromRunSong) ?? null;
@@ -106,7 +118,9 @@
 				subtitle:
 					songMetric === 'pace'
 						? `Ø ${formatPace(genre.pace)} min/km · ${songs}`
-						: `${songs} · ${genre.count} ${genre.count === 1 ? 'Wiedergabe' : 'Wiedergaben'}`,
+						: songMetric === 'paceVsUsual'
+							? `${formatVsUsual(genre.paceVsUsual)} · ${songs}`
+							: `${songs} · ${genre.count} ${genre.count === 1 ? 'Wiedergabe' : 'Wiedergaben'}`,
 				ariaLabel: `Songs im Genre ${genre.label}`
 			};
 		}

@@ -80,6 +80,13 @@ export function formatPace(paceMinPerKm: number | null) {
 	return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, '0')}`;
 }
 
+/** A pace difference in s/km with its sign, e.g. "-0:12" (faster) or "+1:05" (slower). */
+export function formatPaceChange(deltaSecondsPerKm: number) {
+	const totalSeconds = Math.round(Math.abs(deltaSecondsPerKm));
+	const sign = totalSeconds === 0 ? '±' : deltaSecondsPerKm < 0 ? '-' : '+';
+	return `${sign}${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, '0')}`;
+}
+
 /** Song energy (0 to 1) as a percentage, e.g. "72 %". */
 export const formatEnergy = (energy: number | null) =>
 	energy === null ? '–' : `${Math.round(energy * 100)} %`;

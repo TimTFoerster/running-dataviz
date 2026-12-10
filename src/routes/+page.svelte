@@ -31,7 +31,9 @@
 	let paceDecreaseSong = $state<SongItem>();
 	let playsGenre = $state<GenreCount>();
 	let paceGenre = $state<GenreCount>();
-	const activeGenre = $derived(paceGenre ?? playsGenre);
+	let usualPaceGenre = $state<GenreCount>();
+	const activeGenre = $derived(usualPaceGenre ?? paceGenre ?? playsGenre);
+	const genreSongMetric = $derived(usualPaceGenre ? 'paceVsUsual' : paceGenre ? 'pace' : 'plays');
 	// Side panel, first match wins: a hovered dot, the hovered diagram (all songs), a genre,
 	// the selected diagram (all songs), a selected song. Only one item is selected at a time.
 	const songById = (id: string | null) => (id ? songsById.get(id) : undefined);
@@ -146,6 +148,13 @@
             />
             <GenreRace color={COLOR_VARS.green} metric="pace" top={5} showSubgenres={false} bind:activeGenre={paceGenre} />
         </div>
+        <div class="diagram-container">
+            <DiagramHeader
+                title="Genre-Rennen gegen meine übliche Pace"
+                description="Bei welchem Genre bin ich schneller gelaufen als sonst an denselben Stellen? Ohne den ersten und letzten Song eines Laufs und ohne selten gelaufene Strecken."
+            />
+            <GenreRace color={COLOR_VARS.darkGreen} metric="paceVsUsual" top={5} showSubgenres={false} bind:activeGenre={usualPaceGenre} />
+        </div>
     </DataList>
 </main>
 
@@ -162,7 +171,7 @@
 		songs={showAllSongs ? songsByEnergy : null}
 		title="Alle Songs"
 		subtitle="Nach Energie sortiert"
-		songMetric={showAllSongs ? 'energy' : paceGenre ? 'pace' : 'plays'}
+		songMetric={showAllSongs ? 'energy' : genreSongMetric}
 	/>
 {/if}
 

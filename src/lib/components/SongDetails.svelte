@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { SongItem } from '#lib/songs.ts';
-	import { formatEnergy, formatPace as formatPaceValue } from '#lib/metrics.ts';
+	import { formatEnergy, formatPace as formatPaceValue, formatPaceChange } from '#lib/metrics.ts';
 
 	let {
 		activeSong,
@@ -24,12 +24,6 @@
 	} = $props();
 
 	/** Signed pace change, e.g. "-1:42 min/km" (faster) or "+0:30 min/km" (slower). */
-	function formatSignedPaceChange(deltaSecondsPerKm: number) {
-		const totalSeconds = Math.round(Math.abs(deltaSecondsPerKm));
-		const sign = deltaSecondsPerKm < 0 ? '-' : deltaSecondsPerKm > 0 ? '+' : '±';
-		return `${sign}${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, '0')} min/km`;
-	}
-
 	function formatPaceDelta(deltaSecondsPerKm: number | null) {
 		if (deltaSecondsPerKm === null) return '–';
 		const totalSeconds = Math.round(Math.abs(deltaSecondsPerKm));
@@ -81,7 +75,7 @@
 			>
 				{delta > 0 ? 'Langsamer als üblich' : 'Schneller als üblich'}:
 				<span class:pace-delta={delta < 0} class:pace-loss={delta > 0}>
-					{formatSignedPaceChange(delta)}
+					{formatPaceChange(delta)} min/km
 				</span>
 				<span class="average-note">({count} {count === 1 ? 'Wiedergabe' : 'Wiedergaben'})</span>
 			</p>

@@ -1,8 +1,12 @@
+<script lang="ts" module>
+	export type RaceMetric = 'plays' | 'pace' | 'paceVsUsual';
+</script>
+
 <script lang="ts">
 	import { easeQuadInOut, max, min, scaleLinear, timer, type Timer } from 'd3';
 	import runnerIcon from '#lib/assets/logo.svg';
-	import { getGenreRanking, type GenreCount } from '#lib/songs.ts';
-	import { formatPace } from '#lib/metrics.ts';
+	import { getGenreRanking, type GenreCount, type GenreSortKey } from '#lib/songs.ts';
+	import { formatPace, formatPaceChange } from '#lib/metrics.ts';
 	import { createSelectionOwner } from '#lib/selection.svelte.ts';
 
 	/** How long the leader needs to reach the finish line. */
@@ -11,11 +15,20 @@
 	const WOBBLE = 0.06;
 	/** How far (min/km) the shown pace may swing from its final value early in the race. */
 	const PACE_SWING = 1.2;
+	/** The same for the difference to my usual pace (s/km). */
+	const PACE_VS_USUAL_SWING = 40;
+	/** Share of the track the genre least faster than usual still covers. */
+	const MIN_SHARE = 0.2;
+	const SORT_BY: Record<RaceMetric, GenreSortKey> = {
+		plays: 'count',
+		pace: 'pace',
+		paceVsUsual: 'paceVsUsual'
+	};
 
 	let {
 		metric = 'plays',
 		top = 7,
-		genres = getGenreRanking(top, { sortBy: metric === 'pace' ? 'pace' : 'count' }),
+		genres = getGenreRanking(top, { sortBy: SORT_BY[metric] }),
 		color = 'var(--orange)',
 		lineColor = 'var(--light)',
 		partColors = ['var(--blue)', 'var(--green)', 'var(--yellow)'],
@@ -26,10 +39,11 @@
 		restartLabel = 'Nochmal starten'
 	}: {
 		/**
-		 * What the genres race on: `plays` (most played wins, counts shown) or `pace`
-		 * (fastest average pace wins, bars show speed relative to the fastest genre).
+		 * What the genres race on: `plays` (most played wins, counts shown), `pace`
+		 * (fastest average pace wins, bars show speed relative to the fastest genre) or
+		 * `paceVsUsual` (the genre I ran most faster than usual to at the same spots wins).
 		 */
-		metric?: 'plays' | 'pace';
+		metric?: RaceMetric;
 		/** Number of genres shown before the rest is summed up as "Other". */
 		top?: number;
 		/** Genres to race; defaults to the most played genres, ordered by `metric`. */
@@ -52,6 +66,13 @@
 
 	const maxCount = $derived(max(genres, (genre) => genre.count) ?? 1);
 	const fastestPace = $derived(min(genres, (genre) => genre.pace) ?? 1);
+	/** Most faster than usual reaches the end; least faster still covers MIN_SHARE. */
+	const paceVsUsualScale = $derived.by(() => {
+		const deltas = genres.flatMap((genre) => genre.paceVsUsual?.delta ?? []);
+		const best = min(deltas) ?? 0;
+		const worst = max(deltas) ?? 0;
+		return worst === best ? () => 1 : scaleLinear().domain([worst, best]).range([MIN_SHARE, 1]);
+	});
 	/** Share of the track per play: the most played genre reaches the end. */
 	const playsScale = $derived(scaleLinear().domain([0, maxCount]).range([0, 1]));
 
@@ -60,17 +81,18 @@
 	 * By pace, a runner covers the share of its speed relative to the fastest genre.
 	 */
 	const targets = $derived(
-		genres.map((genre) =>
-			metric === 'pace'
-				? genre.pace === null
-					? 0
-					: fastestPace / genre.pace
-				: playsScale(genre.count)
-		)
+		genres.map((genre) => {
+			if (metric === 'plays') return playsScale(genre.count);
+			if (metric === 'pace') return genre.pace === null ? 0 : fastestPace / genre.pace;
+			return genre.paceVsUsual ? paceVsUsualScale(genre.paceVsUsual.delta) : 0;
+		})
 	);
 
-	const finalValue = (genre: GenreCount) =>
-		metric === 'pace' ? formatPace(genre.pace) : String(genre.count);
+	function finalValue(genre: GenreCount) {
+		if (metric === 'plays') return String(genre.count);
+		if (metric === 'pace') return formatPace(genre.pace);
+		return genre.paceVsUsual ? formatPaceChange(genre.paceVsUsual.delta) : '–';
+	}
 	/** Characters of the longest final value, so the value column is wide enough from the start. */
 	const valueChars = $derived(max(genres, (genre) => finalValue(genre).length) ?? 1);
 
@@ -118,23 +140,31 @@
 
 	/**
 	 * The value shown while racing. Plays count up with the runner (its position is its share
-	 * of the leader's count). Pace behaves like a running average still being calculated:
-	 * it swings up and down, ever less, until it settles on the real value.
+	 * of the leader's count). Paces behave like a running average still being calculated:
+	 * they swing up and down, ever less, until they settle on the real value.
 	 */
 	function displayValue(genre: GenreCount, index: number) {
 		if (metric === 'plays') return String(Math.round(playsScale.invert(positions[index] ?? 0)));
-		if (genre.pace === null) return formatPace(null);
 		const swing =
-			PACE_SWING *
-			(1 - elapsed) ** 2 *
-			Math.sin(2 * Math.PI * (1.7 + index * 0.45) * elapsed + index * 2.1);
-		return formatPace(Math.max(0, genre.pace + swing));
+			(1 - elapsed) ** 2 * Math.sin(2 * Math.PI * (1.7 + index * 0.45) * elapsed + index * 2.1);
+		if (metric === 'pace') {
+			return genre.pace === null
+				? formatPace(null)
+				: formatPace(Math.max(0, genre.pace + PACE_SWING * swing));
+		}
+		return genre.paceVsUsual
+			? formatPaceChange(genre.paceVsUsual.delta + PACE_VS_USUAL_SWING * swing)
+			: '–';
 	}
 
-	const describeValue = (genre: GenreCount) =>
-		metric === 'pace'
-			? `Ø Pace ${formatPace(genre.pace)} min/km`
-			: `${genre.count} ${genre.count === 1 ? 'Wiedergabe' : 'Wiedergaben'}`;
+	function describeValue(genre: GenreCount) {
+		if (metric === 'plays')
+			return `${genre.count} ${genre.count === 1 ? 'Wiedergabe' : 'Wiedergaben'}`;
+		if (metric === 'pace') return `Ø Pace ${formatPace(genre.pace)} min/km`;
+		return genre.paceVsUsual
+			? `${formatPaceChange(genre.paceVsUsual.delta)} min/km gegenüber meiner üblichen Pace`
+			: 'kein Vergleich mit der üblichen Pace';
+	}
 
 	const describeParts = (genre: GenreCount) =>
 		genre.parts.map((part) => `${part.label} ${part.count}`).join(', ');

@@ -172,7 +172,7 @@ export const songsByEnergy = allSongs
 	)
 	.sort(
 		(songA, songB) =>
-			descending(songA.summary.energy, songB.summary.energy) ||
+			descending(songA.summary.energy!, songB.summary.energy!) ||
 			songA.label.localeCompare(songB.label)
 	);
 
@@ -209,7 +209,14 @@ export interface GenreCount {
 	songs: SongItem[];
 	/** Average pace while its songs played (min/km), weighted by plays; null if unknown. */
 	pace: number | null;
+	/**
+	 * How much faster (negative) or slower than usual at the same spots I ran to its songs,
+	 * in s/km, averaged over the counted plays (see `SongItem.paceVsUsual`); null if none.
+	 */
+	paceVsUsual: { delta: number; count: number } | null;
 }
+
+export type GenreSortKey = 'count' | 'pace' | 'paceVsUsual';
 
 const byPlayCount = (songA: SongItem, songB: SongItem) =>
 	descending(songA.playCount, songB.playCount) || songA.label.localeCompare(songB.label);
@@ -222,6 +229,22 @@ function averagePace(songs: SongItem[]) {
 	const plays = totalPlays(timed);
 	return plays > 0 ? sum(timed, (song) => song.summary.pace! * song.playCount) / plays : null;
 }
+
+/** The songs' pace compared with my usual pace, each song weighted by its counted plays. */
+function averagePaceVsUsual(songs: SongItem[]): GenreCount['paceVsUsual'] {
+	const measured = songs.flatMap((song) => (song.paceVsUsual ? [song.paceVsUsual] : []));
+	const count = sum(measured, (value) => value.count);
+	return count > 0
+		? { delta: sum(measured, (value) => value.delta * value.count) / count, count }
+		: null;
+}
+
+/** Sort value per key, smaller first: most plays, fastest pace, most faster than usual. */
+const GENRE_SORT_VALUE: Record<GenreSortKey, (genre: GenreCount) => number> = {
+	count: (genre) => -genre.count,
+	pace: (genre) => genre.pace ?? Infinity,
+	paceVsUsual: (genre) => genre.paceVsUsual?.delta ?? Infinity
+};
 
 /**
  * Plays per key (e.g. subgenre): the `topParts` biggest, plus everything else, unknown keys
@@ -246,8 +269,8 @@ function toParts(
 
 /**
  * The `top` most played main genres, plus "Other" for the remaining genres and songs
- * without a genre. Ordered by play count (most first) or by pace (fastest first;
- * "Other" stays last either way).
+ * without a genre. Ordered by play count (most first), by pace (fastest first) or by pace
+ * compared with my usual pace (most faster first); "Other" stays last either way.
  */
 export function getGenreRanking(
 	top: number,
@@ -256,7 +279,7 @@ export function getGenreRanking(
 		topParts = 3,
 		otherLabel = 'Other',
 		restLabel = '...'
-	}: { sortBy?: 'count' | 'pace'; topParts?: number; otherLabel?: string; restLabel?: string } = {}
+	}: { sortBy?: GenreSortKey; topParts?: number; otherLabel?: string; restLabel?: string } = {}
 ): GenreCount[] {
 	const songsByGenre = group(
 		allSongs.filter((song) => song.playCount > 0),
@@ -279,15 +302,15 @@ export function getGenreRanking(
 		count: totalPlays(songs),
 		parts: toParts(songs, partKey, topParts, restLabel),
 		songs: [...songs].sort(byPlayCount),
-		pace: averagePace(songs)
+		pace: averagePace(songs),
+		paceVsUsual: averagePaceVsUsual(songs)
 	});
 
 	const genres = ranked
 		.slice(0, top)
 		.map((genre) => toGenre(genre.label, genre.songs, (song) => song.subgenre));
-	if (sortBy === 'pace') {
-		genres.sort((genreA, genreB) => (genreA.pace ?? Infinity) - (genreB.pace ?? Infinity));
-	}
+	const sortValue = GENRE_SORT_VALUE[sortBy];
+	genres.sort((genreA, genreB) => sortValue(genreA) - sortValue(genreB));
 
 	// "Other" is made of the remaining genres, so its parts are genres instead of subgenres.
 	const otherSongs = [
