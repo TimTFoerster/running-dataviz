@@ -1,28 +1,22 @@
 <script lang="ts">
-	import type { RunTrack, TrackMap } from '#lib/runTracks.ts';
-	import RunMap from './RunMap.svelte';
+	import type { Snippet } from 'svelte';
 
 	interface Props {
 		title: string;
 		subtitles: string[];
 		color: string;
-		tracks?: RunTrack[];
-		/** Map drawn behind the tracks, in the same coordinate system (track units). */
-		map?: TrackMap;
-		activeRunId?: string | null;
-		trackOpacity?: number;
-		hasImage?: boolean;
+		/** Visual below the title, e.g. a RunMap; it fills the header's width. */
+		children?: Snippet;
+		/** Shown at the bottom of the header, e.g. a MetricLegend for the tiles next to it. */
+		legend?: Snippet;
 	}
 
 	let {
 		title,
 		subtitles,
 		color,
-		tracks = [],
-		map,
-		activeRunId = null,
-		trackOpacity = 0.14,
-		hasImage = false
+		children,
+		legend
 	}: Props = $props();
 </script>
 
@@ -36,10 +30,11 @@
 			<span>{subtitle}</span>
         {/each}
 	</div>
-    {#if hasImage}
-        <div class="map">
-            <RunMap {tracks} {map} {activeRunId} {trackOpacity} />
-        </div>
+    {#if children}
+        <div class="map">{@render children()}</div>
+    {/if}
+    {#if legend}
+        <div class="legend">{@render legend()}</div>
     {/if}
 </div>
 
@@ -47,12 +42,13 @@
 	.container {
 		background-color: var(--bg-color);
 		color: var(--light);
-		padding: 1rem 2rem 1rem 3rem;
+		padding: 1rem 2rem 1rem 2rem;
 		display: flex;
 		flex-direction: column;
 		justify-content: space-between;
         align-items: end;
-        max-width: 24rem;
+        flex: none;
+        width: var(--data-header-width);
         text-align: right;
 	}
 
@@ -63,12 +59,22 @@
         gap: 1rem;
 	}
 
+	/* Right-aligned like the rest of the header. */
+	.legend :global(.metric-legend) {
+		align-items: flex-end;
+	}
+
+	/* The map fills the header's width, keeping room on the left for its labels. */
 	.map {
-		height: calc(var(--item-size) * 1.75);
+		--annotation-gutter: 5rem;
+		box-sizing: border-box;
+		width: 100%;
+		height: auto;
+		padding-left: var(--annotation-gutter);
 	}
 
 	.map :global(.run-map) {
-		width: auto;
-		height: 100%;
+		width: 100%;
+		height: auto;
 	}
 </style>

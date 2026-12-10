@@ -1,23 +1,19 @@
 <script>
-	import { PAGE_COLORS } from '#lib/constants.js';
+	import { PAGE_COLORS, PAGES } from '#lib/constants.js';
 	import NavButton from './NavButton.svelte';
 	import logo from '#lib/assets/logo.svg';
 	import Footer from './Footer.svelte';
 
-	const navItems = [
-		{ id: 'olympiapark', label: 'Training im Olympiapark' },
-		{ id: 'halbmarathon', label: 'Halbmarathon' },
-		{ id: 'insights', label: 'Erkenntnisse' },
-		{ id: 'musik', label: 'Musik' },
-		{ id: 'kontakt', label: 'Kontakt & Infos' }
-	];
+	const navItems = PAGES;
 	let { navCount = navItems.length + 1 } = $props();
 </script>
 
 <nav class="site-navigation" style:--nav-count={navCount}>
-	<a href="/" class="logo-container">
-		<img class="logo header-item" src={logo} alt="logo" />
-    </a>
+	<div>
+		<NavButton href="/" color={PAGE_COLORS.index.primary}>
+			<img class="logo header-item" src={logo} alt="Startseite" />
+		</NavButton>
+	</div>
 	{#each navItems as item (item.id)}
     <div>
 		<NavButton href={`/${item.id}`} label={item.label} color={PAGE_COLORS[item.id].primary} />
@@ -53,29 +49,9 @@
         min-height: 0;
     }
 
-    a {
-		text-decoration: none;
-		color: var(--light);
-	}
-
-	a:hover {
-		text-decoration: none;
-		color: var(--light);
-	}
-
-	.logo-container {
-		background-color: var(--violet);
-		color: var(--light);
-
-		padding: 1rem;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-	}
-
+	/* Fixed size, so the hover bar doesn't squeeze it. */
 	.logo {
-		width: 100%;
+		width: calc((var(--navitem-size) - 2rem) * 0.75);
 		height: auto;
-		transform: scale(0.5);
 	}
 </style>

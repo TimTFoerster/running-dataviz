@@ -24,6 +24,11 @@
 	--navitem-size: 8rem;
 	--item-size: 10rem;
 	--grid-gap: 1rem;
+	/* Page layout: navigation | data header | tile list | side panel (songs or song details). */
+	--data-header-width: 24rem;
+	--aside-min-width: 24rem;
+	--list-padding: 1rem;
+	--scrollbar-width: 1rem;
 	/* Brightness of album covers on song tiles: darker keeps the colored lines readable. */
 	--cover-brightness: 0.75;
 	--grid-padding-x: 3rem;
@@ -81,8 +86,14 @@ p {
 	margin: 0;
 }
 
+/* The side panel takes whatever room is left, but never less than --aside-min-width. */
+.aside-right {
+	flex: 1 0 var(--aside-min-width);
+	min-width: var(--aside-min-width);
+}
+
 ::-webkit-scrollbar {
-	width: 1rem;
+	width: var(--scrollbar-width);
 }
 
 ::-webkit-scrollbar-thumb {

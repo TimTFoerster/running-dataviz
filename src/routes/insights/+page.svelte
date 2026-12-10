@@ -45,6 +45,6 @@
 		background-color: var(--page-primary);
 		display: flex;
 		flex-direction: row;
-		width: 100%;
+		flex: none;
 	}
 </style>

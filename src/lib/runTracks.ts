@@ -116,6 +116,35 @@ const halfMarathonSvgEntries = Object.entries(halfMarathonSvgModules).sort(([pat
 );
 const halfMarathonViewBox = getContentViewBox(halfMarathonSvgEntries.map(([, svg]) => svg));
 
+/** All points of every `<polyline>` in an SVG. */
+const polylinePoints = (svg: string) =>
+	[...svg.matchAll(/<polyline\b[^>]*\bpoints=["']([^"']+)["']/g)].map(([, points]) =>
+		points
+			.trim()
+			.split(/\s+/)
+			.map((pair) => pair.split(',').map(Number))
+	);
+
+const polylineLength = (svg: string) =>
+	polylinePoints(svg).reduce(
+		(total, points) =>
+			total +
+			points
+				.slice(1)
+				.reduce(
+					(sum, [x, y], index) => sum + Math.hypot(x - points[index][0], y - points[index][1]),
+					0
+				),
+		0
+	);
+
+/**
+ * Real-world meters per track unit of the half marathon laps: their projection differs from the
+ * Olympiapark routes, so it's measured from the laps adding up to 21,097.5 m.
+ */
+export const HALF_MARATHON_METERS_PER_UNIT =
+	21097.5 / halfMarathonSvgEntries.reduce((total, [, svg]) => total + polylineLength(svg), 0);
+
 export const halfMarathonTracks: RunTrack[] = halfMarathonSvgEntries.map(([path, rawSvg]) => ({
 	id: path.split('/').pop()?.replace('.svg', '') ?? '',
 	svg: rawSvg
@@ -152,6 +181,16 @@ export const olympiaparkLandmarks = pickLandmarks([
 	'tum',
 	'halle',
 	'stadion',
+	'see',
+	'berg',
+	'tollwood'
+]);
+
+/** Landmarks labelled on the Olympiapark page's map (without the map underneath). */
+export const olympiaparkPageLandmarks = pickLandmarks([
+	'dorf',
+	'tum',
+	'halle',
 	'see',
 	'berg',
 	'tollwood'

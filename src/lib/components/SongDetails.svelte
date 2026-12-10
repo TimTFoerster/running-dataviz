@@ -10,7 +10,7 @@
 		emptyTitle = 'Pace und Musik',
 		emptyMessage = 'Bewege die Maus über einen Song, um seine Werte zu sehen.',
 		ariaLabel = 'Song-Details',
-		width = '38rem'
+
 	}: {
 		activeSong: SongItem | undefined;
 		showPace?: boolean;
@@ -20,7 +20,6 @@
 		emptyTitle?: string;
 		emptyMessage?: string;
 		ariaLabel?: string;
-		width?: string;
 	} = $props();
 
 	/** Signed pace change, e.g. "-1:42 min/km" (faster) or "+0:30 min/km" (slower). */
@@ -48,7 +47,7 @@
 	}
 </script>
 
-<aside class="aside-right song-details-aside" aria-label={ariaLabel} style:--details-width={width}>
+<aside class="aside-right song-details-aside" aria-label={ariaLabel}>
 	{#if activeSong}
 		<h2>{activeSong.label}</h2>
 		<p class="artist">{activeSong.artist}</p>
@@ -112,7 +111,6 @@
 	.song-details-aside {
 		height: 100vh;
 		padding: 1rem;
-		width: var(--details-width);
 		overflow-y: auto;
 	}
 

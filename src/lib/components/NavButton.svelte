@@ -1,11 +1,16 @@
 <script>
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	let { href, label, color } = $props();
+	/**
+	 * `children` (e.g. the logo) replaces the text label and is shown centered.
+	 * @type {{ href: string; label?: string; color: string; children?: import('svelte').Snippet }}
+	 */
+	let { href, label = '', color, children } = $props();
 	let collapsing = $state(false);
 
 	let active = $derived(page.url.pathname === href || page.url.pathname.startsWith(`${href}/`));
 
+	/** @param {MouseEvent} event */
 	function handleClick(event) {
 		if (
 			event.defaultPrevented ||
@@ -29,7 +34,11 @@
 
 <a {href} onclick={handleClick}>
 	<div class="nav-btn" class:active class:collapsing style:--btn-color={color}>
-		<span>{label}</span>
+		{#if children}
+			<span class="icon">{@render children()}</span>
+		{:else}
+			<span>{label}</span>
+		{/if}
 	</div>
 </a>
 
@@ -53,10 +62,35 @@
 		display: flex;
 		justify-content: start;
 		align-items: end;
-		padding: 8px;
+		padding: 0.5rem 1rem 0.5rem 0.5rem;
 
 		border-right: 0px solid var(--light);
 		transition: border-right-width 100ms ease-in-out;
+	}
+
+	/* An icon stays put on hover: the bar is drawn over it (inset shadow) instead of taking space. */
+	.nav-btn:has(.icon) {
+		justify-content: center;
+		align-items: center;
+		padding: 1rem;
+		border-right: none;
+		transition: box-shadow 100ms ease-in-out;
+	}
+
+	.nav-btn:has(.icon):not(.active):hover {
+		box-shadow: inset -1rem 0 0 var(--light);
+	}
+
+	.nav-btn:has(.icon):not(.active):hover.collapsing {
+		box-shadow: none;
+	}
+
+	.icon {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		height: 100%;
 	}
 
 	.nav-btn:not(.active):hover {

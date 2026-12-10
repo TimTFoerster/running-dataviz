@@ -113,6 +113,7 @@
             tileColor={colors.secondary}
             sortBy="pace"
             limit={5}
+            moreLink="olympiapark"
         />
     </StorySection>
 
@@ -128,6 +129,7 @@
             color={colors.primary}
             tileColor={colors.secondary}
             metrics={["pace"]}
+            moreLink="musik"
         />
     </StorySection>
 
@@ -154,6 +156,7 @@
             bind:activeSong={featureSong}
             color={colors.primary}
             tileColor={colors.secondary}
+            moreLink="musik"
         />
     </StorySection>
 
@@ -176,6 +179,7 @@
             color={colors.primary}
             tileColor={colors.secondary}
             metrics={["pace"]}
+            moreLink="insights"
         />
     </StorySection>
 
@@ -195,6 +199,7 @@
             color={colors.primary}
             tileColor={colors.secondary}
             metrics={["pace"]}
+            moreLink="insights"
         />
     </StorySection>
 
@@ -236,6 +241,7 @@
             color={colors.primary}
             tileColor={colors.secondary}
             metrics={["cadence", "bpm"]}
+            moreLink="insights"
         />
     </StorySection>
 
@@ -251,7 +257,6 @@
 	<SongDetails
 		{activeSong}
 		ariaLabel="Details des Songs"
-		width="35rem"
 	/>
 {:else}
 	<SongsList

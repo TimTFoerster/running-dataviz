@@ -45,3 +45,12 @@ export const PAGE_COLORS = {
 		secondary: COLOR_VARS.orange
 	}
 };
+
+/** The site's sub-pages, in navigation order: path segment and label. */
+export const PAGES = [
+	{ id: 'olympiapark', label: 'Training im Olympiapark' },
+	{ id: 'halbmarathon', label: 'Halbmarathon' },
+	{ id: 'insights', label: 'Erkenntnisse' },
+	{ id: 'musik', label: 'Musik' },
+	{ id: 'kontakt', label: 'Kontakt & Infos' }
+];

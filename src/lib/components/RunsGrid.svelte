@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { PageId } from './ShowMoreTile.svelte';
 	import TileGrid from './TileGrid.svelte';
 	import RunTile from './RunTile.svelte';
 	import { olympiaparkRuns, type RunItem, type RunSummary } from '#lib/runs.ts';
@@ -12,6 +13,7 @@
 	type SortKey = 'date' | 'label' | keyof RunSummary;
 
 	let {
+		moreLink,
 		runs = olympiaparkRuns,
 		ids,
 		selectedId = $bindable(null),
@@ -44,6 +46,8 @@
 		layout?: 'grid' | 'list';
 		/** Extra text per run id, shown under date and distance in the `list` layout. */
 		descriptions?: Record<string, string>;
+		/** Adds a last tile linking to this page ("Mehr anzeigen"). */
+		moreLink?: PageId;
 	} = $props();
 
 	const shownRuns = $derived(
@@ -77,6 +81,7 @@
 </script>
 
 <TileGrid
+	{moreLink}
 	items={visibleRuns}
 	bind:selectedId
 	bind:hoveredId

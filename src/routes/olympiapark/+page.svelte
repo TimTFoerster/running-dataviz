@@ -2,10 +2,12 @@
 	import Header from '#lib/components/Header.svelte';
 	import DataHeader from '#lib/components/DataHeader.svelte';
 	import DataList from '#lib/components/DataList.svelte';
+	import MetricLegend from '#lib/components/MetricLegend.svelte';
+	import RunMap from '#lib/components/RunMap.svelte';
 	import RunsGrid from '#lib/components/RunsGrid.svelte';
 	import SongsList from '#lib/components/SongsList.svelte';
 	import { PAGE_COLORS } from '#lib/constants.js';
-	import { runTracks } from '#lib/runTracks.ts';
+	import { olympiaparkPageLandmarks, runTracks } from '#lib/runTracks.ts';
 	import type { RunItem } from '#lib/runs.ts';
 
 	const subtitles = [
@@ -23,13 +25,25 @@
 
 <main style:--page-primary={colors.primary}>
 	<DataHeader
-		title="Meine kleine Olympiade"
+		title="Training im Olympiapark"
 		{subtitles}
 		color={colors.primary}
-		tracks={runTracks}
-		activeRunId={activeRun?.id ?? null}
-		hasImage={true}
-	/>
+	>
+		<RunMap
+			tracks={runTracks}
+			annotations={olympiaparkPageLandmarks}
+			activeRunId={activeRun?.id}
+			trackStrokeWidth={4}
+			highlightStrokeWidth={8}
+			highlightColor={colors.secondary}
+			hideOthers={false}
+			annotationColor="var(--light)"
+			annotationStyle="plain"
+		/>
+		{#snippet legend()}
+			<MetricLegend color={colors.primary} tileColor={colors.secondary} />
+		{/snippet}
+	</DataHeader>
     <DataList color={colors.primary}>
         <RunsGrid bind:activeRun color={colors.primary} tileColor={colors.secondary} />
     </DataList>
@@ -44,6 +58,6 @@
         display: flex;
         flex-direction: row;
 
-        width: 100%;
+        flex: none;
 	}
 </style>

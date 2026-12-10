@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { PageId } from './ShowMoreTile.svelte';
 	import TileGrid from './TileGrid.svelte';
 	import SongTile, { SONG_METRIC_KEYS, type SongMetricKey } from './SongTile.svelte';
 	import SongFeaturesTile, { AUDIO_FEATURE_KEYS } from './SongFeaturesTile.svelte';
@@ -27,6 +28,7 @@
 	const RANGE_TRIM = 0.02;
 
 	let {
+		moreLink,
 		filter = 'played',
 		songs,
 		selectedId = $bindable(null),
@@ -62,6 +64,8 @@
 		variant?: 'timeline' | 'features';
 		/** Audio features shown as bars in the `features` variant, in this order. */
 		features?: AudioFeatureKey[];
+		/** Adds a last tile linking to this page ("Mehr anzeigen"). */
+		moreLink?: PageId;
 	} = $props();
 
 	const sourceSongs = $derived(songs ?? allSongs.filter(SONG_FILTERS[filter]));
@@ -116,6 +120,7 @@
 </script>
 
 <TileGrid
+	{moreLink}
 	items={visibleSongs}
 	bind:selectedId
 	bind:hoveredId

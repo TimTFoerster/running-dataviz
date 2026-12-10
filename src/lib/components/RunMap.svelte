@@ -37,8 +37,13 @@
 		trackOpacity = 0.14,
 		trackBlend = 'screen',
 		trackStrokeWidth,
+		highlightStrokeWidth,
 		drawSpeed = 4,
+		metersPerUnit = METERS_PER_TRACK_UNIT,
 		annotationColor = 'var(--orange)',
+		annotationStyle = 'box',
+		highlightColor = 'var(--blue)',
+		hideOthers = true,
 		ariaLabel = 'Karte aller Läufe. Häufig gelaufene Strecken sind heller.'
 	}: {
 		/** Routes to stack; they share one viewBox (see runTracks.ts). */
@@ -60,12 +65,22 @@
 		 * the map; leave out to keep the routes' own width.
 		 */
 		trackStrokeWidth?: number;
+		/** Line width of the highlighted (drawn) run, in track units; defaults to `trackStrokeWidth`. */
+		highlightStrokeWidth?: number;
 		/**
 		 * How fast a highlighted run is drawn, in km of route per second: longer runs take
 		 * longer. 4 draws a 5 km run in 1.25 s and a 13 km run in about 3.3 s.
 		 */
 		drawSpeed?: number;
+		/** Real-world meters per track unit, to turn route length into km for `drawSpeed`. */
+		metersPerUnit?: number;
 		annotationColor?: string;
+		/** 'box': label on a colored box with a thick line; 'plain': small text with a thin line. */
+		annotationStyle?: 'box' | 'plain';
+		/** Color of the highlighted (drawn) run. */
+		highlightColor?: string;
+		/** Hide the other routes while a run is highlighted; false keeps them visible. */
+		hideOthers?: boolean;
 		ariaLabel?: string;
 	} = $props();
 
@@ -87,20 +102,36 @@
 	 * A route's segments (`<line>`s, in running order) joined into one path, so it can be
 	 * drawn progressively. A gap between segments starts a new subpath.
 	 */
-	/** The route as one SVG path, plus its length in track units. */
+	/**
+	 * The route as one SVG path, plus its length in track units. Reads both `<line>` segments
+	 * (Olympiapark routes) and `<polyline>`s (half marathon laps).
+	 */
 	function routePath(svg: string) {
 		let d = '';
 		let length = 0;
 		let last: [number, number] | null = null;
-		for (const [, attributes] of svg.matchAll(/<line\b([^>]*)\/?>/g)) {
-			const coordinate = (name: string) =>
-				Number(attributes.match(new RegExp(`\\b${name}=["']([^"']+)["']`))?.[1]);
-			const [x1, y1, x2, y2] = ['x1', 'y1', 'x2', 'y2'].map(coordinate);
-			if (![x1, y1, x2, y2].every(Number.isFinite)) continue;
+		const addSegment = ([x1, y1]: [number, number], [x2, y2]: [number, number]) => {
 			if (!last || last[0] !== x1 || last[1] !== y1) d += `M${x1},${y1}`;
 			d += `L${x2},${y2}`;
 			length += Math.hypot(x2 - x1, y2 - y1);
 			last = [x2, y2];
+		};
+		for (const [, element, attributes] of svg.matchAll(/<(line|polyline)\b([^>]*)\/?>/g)) {
+			if (element === 'line') {
+				const coordinate = (name: string) =>
+					Number(attributes.match(new RegExp(`\\b${name}=["']([^"']+)["']`))?.[1]);
+				const [x1, y1, x2, y2] = ['x1', 'y1', 'x2', 'y2'].map(coordinate);
+				if ([x1, y1, x2, y2].every(Number.isFinite)) addSegment([x1, y1], [x2, y2]);
+			} else {
+				const points = (attributes.match(/\bpoints=["']([^"']+)["']/)?.[1] ?? '')
+					.trim()
+					.split(/\s+/)
+					.map((pair) => pair.split(',').map(Number) as [number, number])
+					.filter((point) => point.length === 2 && point.every(Number.isFinite));
+				for (let index = 1; index < points.length; index++) {
+					addSegment(points[index - 1], points[index]);
+				}
+			}
 		}
 		return d ? { d, length } : null;
 	}
@@ -113,7 +144,7 @@
 		const track = activeRunId ? tracks.find(({ id }) => id === activeRunId) : undefined;
 		const route = track ? routePath(track.svg) : null;
 		if (!track || !route || !viewBox) return [];
-		const km = (route.length * METERS_PER_TRACK_UNIT) / 1000;
+		const km = (route.length * metersPerUnit) / 1000;
 		return [
 			{
 				id: track.id,
@@ -156,6 +187,7 @@
 <div
 	class="run-map"
 	class:has-active={!!activeRunId}
+	class:hide-others={hideOthers}
 	class:custom-stroke={trackStrokeWidth !== undefined}
 	role="img"
 	aria-label={fullLabel}
@@ -165,6 +197,7 @@
 	style:--track-blend={trackBlend}
 	style:--track-stroke-width={trackStrokeWidth}
 	style:--annotation-color={annotationColor}
+	style:--highlight-color={highlightColor}
 >
 	{#if map && viewBox}
 		<svg class="map-base" viewBox={viewBox.join(' ')} aria-hidden="true">
@@ -193,19 +226,19 @@
 				style:--draw-duration="{layer.duration}ms"
 				out:fade={{ duration: 250 }}
 			>
-				<path d={layer.d} pathLength="1" stroke-width={trackStrokeWidth ?? 8} />
+				<path d={layer.d} pathLength="1" stroke-width={highlightStrokeWidth ?? trackStrokeWidth ?? 8} />
 			</svg>
 		{/each}
 	</div>
 
 	{#if placedAnnotations.length > 0}
-		<div class="annotations" aria-hidden="true">
+		<div class="annotations" class:plain={annotationStyle === 'plain'} aria-hidden="true">
 			{#each placedAnnotations as annotation (annotation.label)}
 				<!-- Label at the left edge, its line runs to the spot. -->
 				<div
 					class="annotation"
 					style:top="{annotation.top}%"
-					style:width="{annotation.left}%"
+					style:width="calc({annotation.left}% + var(--annotation-gutter, 0px))"
 					in:growFromSpot
 					out:growFromSpot={{ duration: 200 }}
 				>
@@ -227,7 +260,6 @@
 		position: relative;
 		width: 100%;
 		aspect-ratio: var(--map-aspect-ratio, 1);
-		overflow: hidden;
 	}
 
 	.map-base,
@@ -235,6 +267,12 @@
 	.annotations {
 		position: absolute;
 		inset: 0;
+	}
+
+	/* Map and routes stay inside the frame; labels may reach out into --annotation-gutter. */
+	.map-base,
+	.routes {
+		overflow: hidden;
 	}
 
 	.map-base {
@@ -259,7 +297,8 @@
 	}
 
 	/* Overrides the width each route segment carries as an attribute. */
-	.run-map.custom-stroke .route-layer :global(:is(line, polyline, path)) {
+	/* The drawn run keeps its own width (highlightStrokeWidth). */
+	.run-map.custom-stroke .route-layer:not(.drawn-route) :global(:is(line, polyline, path)) {
 		stroke-width: var(--track-stroke-width);
 	}
 
@@ -271,7 +310,7 @@
 	}
 
 	/* While one run is highlighted, the other runs are hidden. */
-	.run-map.has-active .route-layer:not(.highlighted) {
+	.run-map.has-active.hide-others .route-layer:not(.highlighted) {
 		opacity: 0;
 	}
 
@@ -289,7 +328,7 @@
 
 	.drawn-route path {
 		fill: none;
-		stroke: var(--blue);
+		stroke: var(--highlight-color);
 		stroke-linecap: round;
 		stroke-linejoin: round;
 		/* pathLength="1": the whole route is one dash, pulled in from start to finish. */
@@ -317,9 +356,10 @@
 		pointer-events: none;
 	}
 
+	/* Labels start --annotation-gutter left of the map, so they can sit beside it. */
 	.annotation {
 		position: absolute;
-		left: 0;
+		left: calc(-1 * var(--annotation-gutter, 0px));
 		display: flex;
 		align-items: center;
 		padding-left: 1rem;
@@ -340,6 +380,22 @@
 		min-width: 0;
 		height: 3px;
 		background: var(--annotation-color);
+	}
+
+	.plain .annotation {
+		padding-left: 0;
+		gap: 0.5rem;
+	}
+
+	.plain .annotation-label {
+		padding: 0;
+		background: none;
+		color: var(--annotation-color);
+		font-size: 1rem;
+	}
+
+	.plain .annotation-line {
+		height: 1px;
 	}
 
 	.map-credit {

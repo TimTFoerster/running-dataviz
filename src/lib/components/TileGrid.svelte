@@ -14,6 +14,7 @@
 
 <script lang="ts" generics="T extends { id: string }">
 	import type { Snippet } from 'svelte';
+	import ShowMoreTile, { type PageId } from './ShowMoreTile.svelte';
 	import { createSelectionOwner } from '#lib/selection.svelte.ts';
 
 	let {
@@ -26,6 +27,7 @@
 		color,
 		tileColor,
 		layout = 'grid',
+		moreLink,
 		tile
 	}: {
 		items: T[];
@@ -39,6 +41,8 @@
 		tileColor: string;
 		/** `grid`: tiles in columns; `list`: one item per row (e.g. a tile with text beside it). */
 		layout?: 'grid' | 'list';
+		/** Adds a last tile linking to this page ("Mehr anzeigen"). */
+		moreLink?: PageId;
 		tile: Snippet<[T, TileProps]>;
 	} = $props();
 
@@ -90,6 +94,9 @@
 			onHoverMetric: handleHoverMetric
 		})}
 	{/each}
+	{#if moreLink}
+		<ShowMoreTile page={moreLink} />
+	{/if}
 </section>
 
 <style>

@@ -2,20 +2,9 @@
 	import type { SongPlay } from '#lib/runs.ts';
 	import type { GenreCount, SongItem } from '#lib/songs.ts';
 	import { formatEnergy, formatPace, formatPaceChange } from '#lib/metrics.ts';
+	import SongsListItem, { type SongsListEntry } from './SongsListItem.svelte';
 
 	type SongMetric = 'plays' | 'pace' | 'paceVsUsual' | 'energy';
-
-	/** One row of the list, whatever it was built from. */
-	interface ListSong {
-		key: string;
-		title: string;
-		artist: string;
-		image: string | null;
-		/** Shown with the change from the previous row (runs) or alone. */
-		pace: number | null;
-		/** Shown instead of a pace, e.g. "3× gehört". */
-		note: string | null;
-	}
 
 	let {
 		run = null,
@@ -40,30 +29,58 @@
 	const formatVsUsual = (value: { delta: number } | null) =>
 		value ? `${formatPaceChange(value.delta)} min/km ggü. üblich` : 'kein Vergleich';
 
-	const fromSongItem = (song: SongItem): ListSong => ({
+	const paceStat = (pace: number | null) =>
+		pace === null
+			? null
+			: { value: formatPace(pace), unit: 'min/km', label: `Ø ${formatPace(pace)} min/km` };
+
+	/** The number shown left of each song's cover. */
+	const songStat = (song: SongItem): SongsListEntry['stat'] => {
+		switch (songMetric) {
+			case 'pace':
+				return paceStat(song.summary.pace);
+			case 'plays':
+				return { value: `${song.playCount}×`, unit: 'gehört', label: `${song.playCount}× gehört` };
+			case 'energy': {
+				const energy = formatEnergy(song.summary.energy);
+				return { value: energy, unit: 'Energie', label: `Energie ${energy}` };
+			}
+			case 'paceVsUsual':
+				return song.paceVsUsual
+					? {
+							value: formatPaceChange(song.paceVsUsual.delta),
+							unit: 'ggü. üblich',
+							label: formatVsUsual(song.paceVsUsual)
+						}
+					: { value: '–', unit: 'ggü. üblich', label: 'kein Vergleich' };
+		}
+	};
+
+	const fromSongItem = (song: SongItem): SongsListEntry => ({
 		key: song.id,
 		title: song.label,
 		artist: song.artist,
 		image: song.image,
-		pace: songMetric === 'pace' ? song.summary.pace : null,
-		note:
-			songMetric === 'plays'
-				? `${song.playCount}× gehört`
-				: songMetric === 'energy'
-					? `Energie ${formatEnergy(song.summary.energy)}`
-					: songMetric === 'paceVsUsual'
-						? formatVsUsual(song.paceVsUsual)
-						: null
+		stat: songStat(song),
+		paceDelta: null
 	});
 
-	const fromRunSong = (song: SongPlay, index: number): ListSong => ({
-		key: `${song.track_id}-${index}`,
-		title: song.track_name,
-		artist: song.artist,
-		image: song.cover_url,
-		pace: song.run_avg_pace_min_km,
-		note: null
-	});
+	/** Songs of a run follow each other, so each shows its pace change from the one before. */
+	const fromRunSong = (song: SongPlay, index: number, songs: SongPlay[]): SongsListEntry => {
+		const pace = song.run_avg_pace_min_km;
+		const previousPace = songs[index - 1]?.run_avg_pace_min_km;
+		return {
+			key: `${song.track_id}-${index}`,
+			title: song.track_name,
+			artist: song.artist,
+			image: song.cover_url,
+			stat: paceStat(pace),
+			paceDelta:
+				typeof pace === 'number' && typeof previousPace === 'number'
+					? Math.round(pace * 60) - Math.round(previousPace * 60)
+					: null
+		};
+	};
 
 	const byPace = (songA: SongItem, songB: SongItem) =>
 		(songA.summary.pace ?? Infinity) - (songB.summary.pace ?? Infinity);
@@ -78,7 +95,7 @@
 	/** Which source is listed: `songs` first, then `genre`, then `run`. */
 	const source = $derived(songItems ? 'songs' : genre ? 'genre' : run ? 'run' : null);
 
-	const rows = $derived.by((): ListSong[] | null => {
+	const rows = $derived.by((): SongsListEntry[] | null => {
 		if (songItems) return songItems.map(fromSongItem);
 		if (genre) {
 			const order = genreOrder[songMetric];
@@ -87,21 +104,6 @@
 		}
 		return run?.songs.map(fromRunSong) ?? null;
 	});
-
-	const formatPaceDelta = (deltaSecondsPerKm: number) => {
-		const absoluteSeconds = Math.round(Math.abs(deltaSecondsPerKm));
-		const minutes = Math.floor(absoluteSeconds / 60);
-		const seconds = String(absoluteSeconds % 60).padStart(2, '0');
-		const sign = deltaSecondsPerKm > 0 ? '+' : deltaSecondsPerKm < 0 ? '-' : '';
-		return `${sign}${minutes}:${seconds} min/km`;
-	};
-
-	function getPaceDelta(song: ListSong, previousSong?: ListSong) {
-		// Only songs of a run follow each other; elsewhere a delta means nothing.
-		if (source !== 'run' || song.pace === null || typeof previousSong?.pace !== 'number')
-			return null;
-		return Math.round(song.pace * 60) - Math.round(previousSong.pace * 60);
-	}
 
 	const formatInBerlin = (value: string, options: Intl.DateTimeFormatOptions) =>
 		new Intl.DateTimeFormat('de-DE', { ...options, timeZone: 'Europe/Berlin' }).format(
@@ -138,43 +140,8 @@
 	{#if rows}
 		{#if rows.length > 0}
 			<ul class="songs-list">
-				{#each rows as song, index (song.key)}
-					{@const paceDeltaSecKm = getPaceDelta(song, rows[index - 1])}
-					<li class="song">
-						{#if song.image}
-							<img class="song-art" src={song.image} alt="" loading="lazy" decoding="async" />
-						{:else}
-							<span class="song-art" aria-hidden="true"></span>
-						{/if}
-						<span class="song-details">
-							<span class="song-title">{song.title}</span>
-							<span class="song-artist">{song.artist}</span>
-							{#if song.note !== null}
-								<span class="song-meta">{song.note}</span>
-							{:else if song.pace !== null}
-								<span class="song-meta">
-									<span>Ø {formatPace(song.pace)} min/km</span>
-									{#if paceDeltaSecKm !== null}
-										<span
-											class="pace-delta"
-											class:pace-improved={paceDeltaSecKm < 0}
-											class:pace-worsened={paceDeltaSecKm > 0}
-											aria-label={`Pace ${paceDeltaSecKm < 0 ? 'verbessert um' : paceDeltaSecKm > 0 ? 'verschlechtert um' : 'unverändert'}, ${formatPaceDelta(paceDeltaSecKm)}`}
-										>
-											<span class="material-symbols-outlined" aria-hidden="true">
-												{paceDeltaSecKm < 0
-													? 'arrow_downward'
-													: paceDeltaSecKm > 0
-														? 'arrow_upward'
-														: 'remove'}
-											</span>
-											<span>{formatPaceDelta(paceDeltaSecKm)}</span>
-										</span>
-									{/if}
-								</span>
-							{/if}
-						</span>
-					</li>
+				{#each rows as song (song.key)}
+					<SongsListItem {song} />
 				{/each}
 			</ul>
 		{:else}
@@ -190,7 +157,6 @@
 	.songs-aside {
 		height: 100vh;
 		padding: 1rem;
-		width: 35rem;
 		overflow-y: auto;
 	}
 
@@ -207,73 +173,19 @@
 		font-size: 0.75em;
 	}
 
+	/* Pace column as wide as its content, cover, then title and artist (see SongsListItem). */
 	.songs-list {
 		display: grid;
-		gap: 0.75rem;
+		grid-template-columns: max-content 3.5rem minmax(0, 1fr);
+		row-gap: 1.5rem;
+		column-gap: 0.75rem;
 		list-style: none;
 		margin: 0;
 		padding: 0;
 	}
 
-	.song {
-		display: grid;
-		grid-template-columns: 3rem minmax(0, 1fr);
-		gap: 0.5rem;
-		align-items: center;
-	}
-
-	.song-art {
-		display: block;
-		aspect-ratio: 1;
-		width: 3rem;
-		background-color: #d9d9d9;
-		object-fit: cover;
-	}
-
-	.song-details {
-		display: grid;
-		gap: 0.15rem;
-		min-width: 0;
-	}
-
-	.song-meta {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.1rem 0.4rem;
-		font-size: 0.75rem;
-	}
-
-	.pace-delta {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.1rem;
-	}
-
-	.pace-improved {
-		color: var(--dark-green);
-	}
-
-	.pace-worsened {
-		color: #d32f2f;
-	}
-
-	.pace-delta .material-symbols-outlined {
-		font-size: 1rem;
-		font-variation-settings: 'FILL' 1;
-	}
-
-	.song-title,
-	.song-artist {
-		overflow-wrap: anywhere;
-	}
-
-	.song-artist,
-	.songs-empty {
-		font-size: 0.8rem;
-	}
-
 	.songs-empty {
 		margin: 0;
+		font-size: 0.8rem;
 	}
 </style>
