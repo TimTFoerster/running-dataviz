@@ -21,8 +21,8 @@
 <ul class="metric-legend" aria-label={title}>
 	{#each metrics as key (key)}
 		<li style:--metric-color={colors[key]}>
-			<span>{METRICS[key].label} ({METRICS[key].unit})</span>
 			<span class="material-symbols-outlined metric-icon" aria-hidden="true">{METRICS[key].icon}</span>
+			<span>{METRICS[key].label} ({METRICS[key].unit})</span>
 		</li>
 	{/each}
 </ul>
@@ -31,7 +31,7 @@
 	.metric-legend {
 		display: flex;
 		flex-direction: column;
-		align-items: flex-end;
+		align-items: flex-start;
 		gap: 0;
 		margin: 1rem 0 0;
 		padding: 0;

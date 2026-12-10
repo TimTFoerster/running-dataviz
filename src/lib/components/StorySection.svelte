@@ -61,8 +61,8 @@
 <style>
 	.story-section {
 		display: grid;
-		grid-template-columns: var(--story-text-width, 17rem) minmax(0, 1fr);
-		column-gap: var(--story-gap, 2rem);
+		grid-template-columns: var(--story-text-width, 20rem) minmax(0, 1fr);
+		column-gap: var(--story-gap, 3rem);
 		row-gap: 1rem;
 		align-items: start;
 	}

@@ -24,6 +24,8 @@
 	--navitem-size: 8rem;
 	--item-size: 10rem;
 	--grid-gap: 1rem;
+	/* Brightness of album covers on song tiles: darker keeps the colored lines readable. */
+	--cover-brightness: 0.75;
 	--grid-padding-x: 3rem;
 	--grid-padding-y: 1.5rem;
 	--data-header-height: calc(var(--item-size) * 2 + 3rem);

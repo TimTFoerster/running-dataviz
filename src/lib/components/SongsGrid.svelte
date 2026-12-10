@@ -68,18 +68,17 @@
 	);
 
 	// One scale per metric over the shown songs, so the lines can be compared between tiles.
+	// The usual pace shares the pace scale, so it counts towards it too (else it gets cut off).
 	// The song's BPM is drawn on the cadence scale, so beat and steps can be compared directly.
 	const timelineRanges = $derived.by(() => {
 		const timelines = visibleSongs.flatMap((song) => (song.timeline ? [song.timeline] : []));
 		if (timelines.length === 0) return null;
+		const valuesOf = (key: TimelineMetricKey) =>
+			timelines.flatMap((timeline) =>
+				key === 'pace' ? [...timeline.pace, ...(timeline.usualPace ?? [])] : timeline[key]
+			);
 		const ranges = Object.fromEntries(
-			TIMELINE_METRIC_KEYS.map((key) => [
-				key,
-				getRange(
-					timelines.flatMap((timeline) => timeline[key]),
-					RANGE_TRIM
-				)
-			])
+			TIMELINE_METRIC_KEYS.map((key) => [key, getRange(valuesOf(key), RANGE_TRIM)])
 		) as Record<TimelineMetricKey, MetricRange>;
 		return { ...ranges, bpm: ranges.cadence };
 	});

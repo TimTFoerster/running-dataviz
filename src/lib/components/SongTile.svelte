@@ -266,6 +266,8 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+		/* Darker artwork keeps the colored lines readable (--cover-brightness in app.css). */
+		filter: brightness(var(--cover-brightness));
 	}
 
 	.lines {

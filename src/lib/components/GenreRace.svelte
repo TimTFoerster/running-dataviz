@@ -215,6 +215,13 @@
 	style:--value-chars={valueChars}
 	style:--runner-icon={`url("${runnerIcon}")`}
 >
+
+
+	<button type="button" class="start" onclick={startRace} disabled={status === 'running'}>
+		<span class="material-symbols-outlined filled" aria-hidden="true">play_arrow</span>
+		{status === 'finished' ? restartLabel : startLabel}
+	</button>
+
 	<div class="track" role="group" aria-label="Song-Wiedergaben pro Genre">
 		<div class="edge" aria-hidden="true"></div>
 		{#each genres as genre, index (genre.label)}
@@ -266,11 +273,6 @@
 		{/each}
 		<div class="edge" aria-hidden="true"></div>
 	</div>
-
-	<button type="button" class="start" onclick={startRace} disabled={status === 'running'}>
-		<span class="material-symbols-outlined" aria-hidden="true">sports_score</span>
-		{status === 'finished' ? restartLabel : startLabel}
-	</button>
 </figure>
 
 <style>
@@ -463,4 +465,8 @@
 		outline: 3px solid var(--line-color);
 		outline-offset: 2px;
 	}
+
+    .filled {
+        font-variation-settings: 'FILL' 1;
+    }
 </style>

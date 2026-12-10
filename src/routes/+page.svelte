@@ -114,6 +114,10 @@
         />
     </StorySection>
 
+    <StorySection title="Genre-Rennen" description="Welches Genre habe ich beim Laufen am häufigsten gehört?">
+        <GenreRace top={5} showSubgenres={true} bind:activeGenre={playsGenre} />
+    </StorySection>
+
     <StorySection
         title="Song-Energie vs. Pace"
         subtitle="{playedSongCount} Songs"
@@ -186,10 +190,6 @@
             tileColor={colors.secondary}
             metrics={["cadence", "bpm"]}
         />
-    </StorySection>
-
-    <StorySection title="Genre-Rennen" description="Welches Genre habe ich beim Laufen am häufigsten gehört?">
-        <GenreRace top={5} showSubgenres={true} bind:activeGenre={playsGenre} />
     </StorySection>
 
     <StorySection title="Genre-Rennen nach Pace" description="Bei welchem Genre bin ich im Schnitt am schnellsten gelaufen?">
