@@ -84,10 +84,11 @@
 			// BPM is a single value per song: draw it as a flat line.
 			const series = key === 'bpm' ? (bpm === null ? undefined : [bpm, bpm]) : song.timeline?.[key];
 			const range = timelineRanges?.[key];
-			const path =
-				series && range
-					? seriesPath(series, metricScale(range, [LINE_BOTTOM, LINE_TOP], METRICS[key].inverted))
-					: null;
+			const y = range && metricScale(range, [LINE_BOTTOM, LINE_TOP], METRICS[key].inverted);
+			const path = series && y ? seriesPath(series, y) : null;
+			// Pace also gets my usual pace at the same spots, as a dashed reference line.
+			const usual = key === 'pace' ? song.timeline?.usualPace : null;
+			const referencePath = usual && y ? seriesPath(usual, y) : null;
 
 			return {
 				key,
@@ -97,7 +98,8 @@
 				accessibleValue: values[key].accessible,
 				color: metricColors[key],
 				dash: DASHED[key],
-				path
+				path,
+				referencePath
 			};
 		});
 	});
@@ -144,6 +146,14 @@
 					style:--metric-color={metric.color}
 				>
 					<path class="hit-area" d={metric.path} vector-effect="non-scaling-stroke" />
+					{#if metric.referencePath}
+						<path
+							class="stroke reference"
+							d={metric.referencePath}
+							stroke-dasharray="6 5"
+							vector-effect="non-scaling-stroke"
+						/>
+					{/if}
 					<path
 						class="stroke"
 						d={metric.path}
@@ -225,6 +235,12 @@
 	.stroke {
 		stroke: var(--metric-color);
 		stroke-width: 5px;
+	}
+
+	/* Usual pace at the same spots: thinner, so the song's own pace stays in front. */
+	.stroke.reference {
+		stroke-width: 3px;
+		opacity: 0.9;
 	}
 
 	.hit-area {

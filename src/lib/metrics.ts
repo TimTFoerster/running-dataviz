@@ -80,6 +80,10 @@ export function formatPace(paceMinPerKm: number | null) {
 	return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, '0')}`;
 }
 
+/** Song energy (0 to 1) as a percentage, e.g. "72 %". */
+export const formatEnergy = (energy: number | null) =>
+	energy === null ? '–' : `${Math.round(energy * 100)} %`;
+
 export type SortDirection = 'asc' | 'desc';
 
 /** Sort by a numeric/string value (missing values last, ties by label) and take the first `limit`. */

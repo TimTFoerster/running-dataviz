@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { SongItem } from '#lib/songs.ts';
-	import { formatPace as formatPaceValue } from '#lib/metrics.ts';
+	import { formatEnergy, formatPace as formatPaceValue } from '#lib/metrics.ts';
 
 	let {
 		activeSong,
@@ -22,6 +22,13 @@
 		ariaLabel?: string;
 		width?: string;
 	} = $props();
+
+	/** Signed pace change, e.g. "-1:42 min/km" (faster) or "+0:30 min/km" (slower). */
+	function formatSignedPaceChange(deltaSecondsPerKm: number) {
+		const totalSeconds = Math.round(Math.abs(deltaSecondsPerKm));
+		const sign = deltaSecondsPerKm < 0 ? '-' : deltaSecondsPerKm > 0 ? '+' : '±';
+		return `${sign}${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, '0')} min/km`;
+	}
 
 	function formatPaceDelta(deltaSecondsPerKm: number | null) {
 		if (deltaSecondsPerKm === null) return '–';
@@ -62,6 +69,22 @@
 			<p class="pace-delta">{formatPaceDelta(activeSong.comparison.paceDelta)}</p>
 		{:else if showPace}
 			<p class="pace-average">Ø Song-Pace: {formatPace(activeSong.summary.pace)}</p>
+		{/if}
+		{#if activeSong.summary.energy !== null}
+			<p class="pace-average">Energie: {formatEnergy(activeSong.summary.energy)}</p>
+		{/if}
+		{#if showPace && activeSong.paceChange}
+			{@const { delta, count } = activeSong.paceChange}
+			<p
+				class="pace-average"
+				title="Pace in den letzten 10 Sekunden gegenüber den ersten 10, jeweils verglichen mit meiner üblichen Pace an derselben Stelle"
+			>
+				{delta > 0 ? 'Verlangsamung' : 'Beschleunigung'}:
+				<span class:pace-delta={delta < 0} class:pace-loss={delta > 0}>
+					{formatSignedPaceChange(delta)}
+				</span>
+				<span class="average-note">({count} {count === 1 ? 'Wiedergabe' : 'Wiedergaben'})</span>
+			</p>
 		{/if}
 		{#if showAverageNote && showComparison}
 			<p class="average-note">
@@ -137,6 +160,10 @@
 
 	.pace-delta {
 		color: var(--dark-green);
+	}
+
+	.pace-loss {
+		color: #d32f2f;
 	}
 
 	.average-note {

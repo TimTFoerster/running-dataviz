@@ -12,7 +12,7 @@
 	import { COLOR_VARS, PAGE_COLORS } from '#lib/constants.js';
 	import { runTracks } from '#lib/runTracks.ts';
 	import { runCount, totalDistanceKm, type RunItem } from '#lib/runs.ts';
-	import { songsById, type GenreCount, type SongItem } from '#lib/songs.ts';
+	import { songsByEnergy, songsById, type GenreCount, type SongItem } from '#lib/songs.ts';
 
 	const subtitles = [
 		'In der ersten Jahreshälfte 2026 habe ich für den Münchner Halbmarathon trainiert. Das Training fand zum Großteil im Olympiapark statt',
@@ -21,15 +21,25 @@
 	const colors = PAGE_COLORS.index;
 
 	let activeRun = $state<RunItem>();
-	let hoveredSongId = $state<string | null>(null);
+	let diagramHoveredId = $state<string | null>(null);
+	let diagramSelectedId = $state<string | null>(null);
+	let allSongsHovered = $state(false);
+	let allSongsSelected = $state(false);
 	let playedSongCount = $state(0);
 	let gridSong = $state<SongItem>();
+	let paceIncreaseSong = $state<SongItem>();
+	let paceDecreaseSong = $state<SongItem>();
 	let playsGenre = $state<GenreCount>();
 	let paceGenre = $state<GenreCount>();
 	const activeGenre = $derived(paceGenre ?? playsGenre);
-	// A song hovered in the diagram wins over a genre, which wins over a song from the grid.
-	const diagramSong = $derived(hoveredSongId ? songsById.get(hoveredSongId) : undefined);
-	const activeSong = $derived(diagramSong ?? (activeGenre ? undefined : gridSong));
+	// Side panel, first match wins: a hovered dot, the hovered diagram (all songs), a genre,
+	// the selected diagram (all songs), a selected song. Only one item is selected at a time.
+	const songById = (id: string | null) => (id ? songsById.get(id) : undefined);
+	const showAllSongs = $derived(allSongsHovered || (allSongsSelected && !activeGenre));
+	const activeSong = $derived(
+		songById(diagramHoveredId) ??
+			(showAllSongs || activeGenre ? undefined : (songById(diagramSelectedId) ?? gridSong ?? paceIncreaseSong ?? paceDecreaseSong))
+	);
 </script>
 
 <header>
@@ -57,7 +67,10 @@
             <OppositeDiagram
                 id="song-energy"
                 bind:songCount={playedSongCount}
-                onHoverSong={(songId) => (hoveredSongId = songId)}
+                bind:hoveredId={diagramHoveredId}
+                bind:selectedId={diagramSelectedId}
+                bind:allSongsHovered
+                bind:allSongsSelected
             />
         </div>
         <div class="diagram-container">
@@ -90,6 +103,37 @@
         </div>
         <div class="diagram-container">
             <DiagramHeader
+                title="Songs, die mich am meisten beschleunigt haben"
+                description="Pace in den letzten 10 Sekunden eines Songs gegenüber den ersten 10, jeweils verglichen mit meiner üblichen Pace an derselben Stelle. Ohne den ersten und letzten Song eines Laufs und ohne selten gelaufene Strecken."
+            />
+            <SongsGrid
+                filter="paceIncrease"
+                sortBy="paceChange"
+                limit={5}
+                bind:activeSong={paceIncreaseSong}
+                color={colors.primary}
+                tileColor={colors.secondary}
+                metrics={["pace"]}
+            />
+        </div>
+        <div class="diagram-container">
+            <DiagramHeader
+                title="Songs, die mich am meisten gebremst haben"
+                description="Pace in den letzten 10 Sekunden eines Songs gegenüber den ersten 10, jeweils verglichen mit meiner üblichen Pace an derselben Stelle. Ohne den ersten und letzten Song eines Laufs und ohne selten gelaufene Strecken."
+            />
+            <SongsGrid
+                filter="paceDecrease"
+                sortBy="paceChange"
+                sortDirection="desc"
+                limit={5}
+                bind:activeSong={paceDecreaseSong}
+                color={colors.primary}
+                tileColor={colors.secondary}
+                metrics={["pace"]}
+            />
+        </div>
+        <div class="diagram-container">
+            <DiagramHeader
                 title="Genre-Rennen"
                 description="Welches Genre habe ich beim Laufen am häufigsten gehört?"
             />
@@ -112,7 +156,14 @@
 		width="35rem"
 	/>
 {:else}
-	<SongsList run={activeRun} genre={activeGenre} songMetric={paceGenre ? 'pace' : 'plays'} />
+	<SongsList
+		run={activeRun}
+		genre={activeGenre}
+		songs={showAllSongs ? songsByEnergy : null}
+		title="Alle Songs"
+		subtitle="Nach Energie sortiert"
+		songMetric={showAllSongs ? 'energy' : paceGenre ? 'pace' : 'plays'}
+	/>
 {/if}
 
 <style>

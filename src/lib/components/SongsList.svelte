@@ -1,7 +1,9 @@
 <script lang="ts">
 	import type { SongPlay } from '#lib/runs.ts';
-	import type { GenreCount } from '#lib/songs.ts';
-	import { formatPace } from '#lib/metrics.ts';
+	import type { GenreCount, SongItem } from '#lib/songs.ts';
+	import { formatEnergy, formatPace } from '#lib/metrics.ts';
+
+	type SongMetric = 'plays' | 'pace' | 'energy';
 
 	/** One row of the list, whatever it was built from. */
 	interface ListSong {
@@ -9,48 +11,69 @@
 		title: string;
 		artist: string;
 		image: string | null;
+		/** Shown with the change from the previous row (runs) or alone. */
 		pace: number | null;
-		playCount: number | null;
+		/** Shown instead of a pace, e.g. "3× gehört". */
+		note: string | null;
 	}
 
 	let {
 		run = null,
 		genre = null,
+		songs: songItems = null,
+		title = '',
+		subtitle = '',
 		songMetric = 'plays'
 	}: {
 		/** Run (or lap) whose songs are listed, in the order played, with their pace. */
 		run?: { songs: SongPlay[]; startTime: string } | null;
-		/** Genre whose songs are listed (most played or fastest first, see `songMetric`); takes precedence over `run`. */
+		/** Genre whose songs are listed (most played or fastest first, see `songMetric`). */
 		genre?: GenreCount | null;
-		/** What to show per song (and in the heading) when listing a genre: play count or Ø pace. */
-		songMetric?: 'plays' | 'pace';
+		/** Any songs to list, in the given order, under `title` and `subtitle`. */
+		songs?: SongItem[] | null;
+		title?: string;
+		subtitle?: string;
+		/** What to show per song when listing a genre or `songs`. */
+		songMetric?: SongMetric;
 	} = $props();
 
-	const songs = $derived.by((): ListSong[] | null => {
+	const fromSongItem = (song: SongItem): ListSong => ({
+		key: song.id,
+		title: song.label,
+		artist: song.artist,
+		image: song.image,
+		pace: songMetric === 'pace' ? song.summary.pace : null,
+		note:
+			songMetric === 'plays'
+				? `${song.playCount}× gehört`
+				: songMetric === 'energy'
+					? `Energie ${formatEnergy(song.summary.energy)}`
+					: null
+	});
+
+	const fromRunSong = (song: SongPlay, index: number): ListSong => ({
+		key: `${song.track_id}-${index}`,
+		title: song.track_name,
+		artist: song.artist,
+		image: song.cover_url,
+		pace: song.run_avg_pace_min_km,
+		note: null
+	});
+
+	const byPace = (songA: SongItem, songB: SongItem) =>
+		(songA.summary.pace ?? Infinity) - (songB.summary.pace ?? Infinity);
+
+	/** Which source is listed: `songs` first, then `genre`, then `run`. */
+	const source = $derived(songItems ? 'songs' : genre ? 'genre' : run ? 'run' : null);
+
+	const rows = $derived.by((): ListSong[] | null => {
+		if (songItems) return songItems.map(fromSongItem);
 		if (genre) {
-			const items = genre.songs.map((song) => ({
-				key: song.id,
-				title: song.label,
-				artist: song.artist,
-				image: song.image,
-				pace: songMetric === 'pace' ? song.summary.pace : null,
-				playCount: songMetric === 'plays' ? song.playCount : null
-			}));
 			// Genre songs come most played first; by pace, fastest first (unknown pace last).
-			return songMetric === 'pace'
-				? items.sort((songA, songB) => (songA.pace ?? Infinity) - (songB.pace ?? Infinity))
-				: items;
+			const ordered = songMetric === 'pace' ? [...genre.songs].sort(byPace) : genre.songs;
+			return ordered.map(fromSongItem);
 		}
-		return (
-			run?.songs.map((song, index) => ({
-				key: `${song.track_id}-${index}`,
-				title: song.track_name,
-				artist: song.artist,
-				image: song.cover_url,
-				pace: song.run_avg_pace_min_km,
-				playCount: null
-			})) ?? null
-		);
+		return run?.songs.map(fromRunSong) ?? null;
 	});
 
 	const formatPaceDelta = (deltaSecondsPerKm: number) => {
@@ -62,8 +85,9 @@
 	};
 
 	function getPaceDelta(song: ListSong, previousSong?: ListSong) {
-		// Only songs of a run follow each other; for a genre list a delta means nothing.
-		if (genre || song.pace === null || typeof previousSong?.pace !== 'number') return null;
+		// Only songs of a run follow each other; elsewhere a delta means nothing.
+		if (source !== 'run' || song.pace === null || typeof previousSong?.pace !== 'number')
+			return null;
 		return Math.round(song.pace * 60) - Math.round(previousSong.pace * 60);
 	}
 
@@ -73,6 +97,7 @@
 		);
 
 	const heading = $derived.by(() => {
+		if (source === 'songs') return { title, subtitle, ariaLabel: title };
 		if (genre) {
 			const songCount = genre.songs.length;
 			const songs = `${songCount} ${songCount === 1 ? 'Song' : 'Songs'}`;
@@ -96,11 +121,11 @@
 		<span class="heading-title">{heading.title}</span>
 		<span class="heading-subtitle">{heading.subtitle}</span>
 	</h2>
-	{#if songs}
-		{#if songs.length > 0}
+	{#if rows}
+		{#if rows.length > 0}
 			<ul class="songs-list">
-				{#each songs as song, index (song.key)}
-					{@const paceDeltaSecKm = getPaceDelta(song, songs[index - 1])}
+				{#each rows as song, index (song.key)}
+					{@const paceDeltaSecKm = getPaceDelta(song, rows[index - 1])}
 					<li class="song">
 						{#if song.image}
 							<img class="song-art" src={song.image} alt="" loading="lazy" decoding="async" />
@@ -110,8 +135,8 @@
 						<span class="song-details">
 							<span class="song-title">{song.title}</span>
 							<span class="song-artist">{song.artist}</span>
-							{#if song.playCount !== null}
-								<span class="song-meta">{song.playCount}× gehört</span>
+							{#if song.note !== null}
+								<span class="song-meta">{song.note}</span>
 							{:else if song.pace !== null}
 								<span class="song-meta">
 									<span>Ø {formatPace(song.pace)} min/km</span>

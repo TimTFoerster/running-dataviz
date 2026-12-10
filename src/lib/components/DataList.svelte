@@ -17,7 +17,7 @@
 	.data-list {
 		display: flex;
 		flex-direction: column;
-		gap: 2rem;
+		gap: 3rem;
 		min-width: 0;
 		width: 100%;
 		background-color: var(--list-color);

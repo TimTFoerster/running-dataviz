@@ -2,7 +2,8 @@
 	import { extent, scaleLinear, scalePow } from 'd3';
 	import { BASE_COLORS } from '#lib/constants.js';
 	import { runsAnalysis } from '#lib/runs.ts';
-	import { allSongs } from '#lib/songs.ts';
+	import { allSongs, songsByEnergy } from '#lib/songs.ts';
+	import { createSelectionOwner } from '#lib/selection.svelte.ts';
 	import Legend from './Legend.svelte';
 	import DiagramHeader from '#lib/components/DiagramHeader.svelte';
 
@@ -17,13 +18,23 @@
 		title = 'Song-Energie',
 		description = 'Jeder Punkt steht für einen im Training gehörten Song.',
 		songCount = $bindable(0),
-		onHoverSong = () => {}
+		hoveredId = $bindable(null),
+		allSongsHovered = $bindable(false),
+		allSongsSelected = $bindable(false),
+		selectedId = $bindable(null)
 	}: {
 		id?: string;
 		title?: string;
 		description?: string;
 		songCount?: number;
-		onHoverSong?: (songId: string | null) => void;
+		/** Song under the pointer (or keyboard focus). */
+		hoveredId?: string | null;
+		/** Song selected by clicking; clicking it again deselects it. */
+		selectedId?: string | null;
+		/** Pointer (or focus) on the diagram but not on a dot: stands for all its songs. */
+		allSongsHovered?: boolean;
+		/** The diagram's background was clicked: all its songs are selected. */
+		allSongsSelected?: boolean;
 	} = $props();
 
 	/** Songs that opened or closed a run (counting completed plays only). */
@@ -37,26 +48,54 @@
 		completedSongsPerRun.flatMap((songs) => songs.at(-1)?.track_id ?? [])
 	);
 
-	const playedSongs = allSongs.filter((song) => song.playCount > 0);
-	songCount = playedSongs.length;
+	songCount = allSongs.filter((song) => song.playCount > 0).length;
 
 	/** One dot per song: average energy of the song against average pace while it played. */
-	const songPoints = playedSongs.flatMap(({ id, label, artist, summary: { energy, pace } }) =>
-		energy === null || pace === null
-			? []
+	const songPoints = songsByEnergy.map(({ id, label, artist, summary }) => ({
+		id,
+		label,
+		artist,
+		energy: summary.energy!,
+		pace: summary.pace!,
+		color: firstSongIds.has(id)
+			? BASE_COLORS[2]
+			: lastSongIds.has(id)
+				? BASE_COLORS[5]
+				: BASE_COLORS[0]
+	}));
+
+	const selectionOwner = createSelectionOwner('opposite-diagram');
+
+	/** Select one song, or with `null` all songs (the background); again to deselect. */
+	function toggleSelected(id: string | null) {
+		const isSelected = id === null ? allSongsSelected : selectedId === id;
+		selectedId = !isSelected && id !== null ? id : null;
+		allSongsSelected = !isSelected && id === null;
+		if (isSelected) selectionOwner.release();
+		else selectionOwner.claim();
+	}
+
+	function handleKeydown(event: KeyboardEvent, id: string | null) {
+		if (event.key !== 'Enter' && event.key !== ' ') return;
+		event.preventDefault();
+		toggleSelected(id);
+	}
+
+	// Another diagram selected something: drop our selection.
+	$effect(() => {
+		if (selectionOwner.isOutbid && (selectedId !== null || allSongsSelected)) {
+			selectedId = null;
+			allSongsSelected = false;
+		}
+	});
+
+	/** The selected dot is drawn last, so its outline isn't hidden behind its neighbours. */
+	const orderedPoints = $derived(
+		selectedId === null
+			? songPoints
 			: [
-					{
-						id,
-						label,
-						artist,
-						energy,
-						pace,
-						color: firstSongIds.has(id)
-							? BASE_COLORS[2]
-							: lastSongIds.has(id)
-								? BASE_COLORS[5]
-								: BASE_COLORS[0]
-					}
+					...songPoints.filter((song) => song.id !== selectedId),
+					...songPoints.filter((song) => song.id === selectedId)
 				]
 	);
 
@@ -72,7 +111,7 @@
 		.domain([slowestPace, fastestPace])
 		.range([plot.left + pointInset, plot.left + plotWidth - pointInset]);
 	const y = scalePow()
-        .exponent(2)
+		.exponent(2)
 		.domain([0, 1])
 		.range([plot.top + plotHeight - pointInset, plot.top + pointInset]);
 </script>
@@ -89,7 +128,7 @@
 	<figure>
 		<svg
 			viewBox={`0 0 ${plot.width} ${plot.height}`}
-			role="img"
+			role="group"
 			aria-label="Songenergie im Verhältnis zur durchschnittlichen Laufpace beim Hören"
 		>
 			<defs>
@@ -105,6 +144,23 @@
 					<path d="M 0 0 L 10 5 L 0 10 z" fill="var(--light)" />
 				</marker>
 			</defs>
+			<!-- The background stands for all songs; dots on top of it stand for one each. -->
+			<rect
+				class="plot-area"
+				class:selected={allSongsSelected}
+				width={plot.width}
+				height={plot.height}
+				role="button"
+				tabindex="0"
+				aria-pressed={allSongsSelected}
+				aria-label="Alle Songs nach Energie anzeigen"
+				onclick={() => toggleSelected(null)}
+				onkeydown={(event) => handleKeydown(event, null)}
+				onpointerenter={() => (allSongsHovered = true)}
+				onpointerleave={() => (allSongsHovered = false)}
+				onfocus={() => (allSongsHovered = true)}
+				onblur={() => (allSongsHovered = false)}
+			/>
 			<line
 				x1={plot.left}
 				x2={plot.left + plotWidth}
@@ -152,20 +208,24 @@
 			>
 				Schneller
 			</text>
-			{#each songPoints as song (song.id)}
+			{#each orderedPoints as song (song.id)}
 				<circle
 					cx={x(song.pace)}
 					cy={y(song.energy)}
 					r="4.2"
 					fill={song.color}
 					class="song-dot"
+					class:selected={selectedId === song.id}
 					tabindex="0"
 					role="button"
+					aria-pressed={selectedId === song.id}
 					aria-label={`Songdetails für ${song.label} von ${song.artist} anzeigen`}
-					onpointerenter={() => onHoverSong(song.id)}
-					onpointerleave={() => onHoverSong(null)}
-					onfocus={() => onHoverSong(song.id)}
-					onblur={() => onHoverSong(null)}
+					onclick={() => toggleSelected(song.id)}
+					onkeydown={(event) => handleKeydown(event, song.id)}
+					onpointerenter={() => (hoveredId = song.id)}
+					onpointerleave={() => (hoveredId = null)}
+					onfocus={() => (hoveredId = song.id)}
+					onblur={() => (hoveredId = null)}
 				/>
 			{/each}
 		</svg>
@@ -195,6 +255,26 @@
 		overflow: visible;
 	}
 
+	.plot-area {
+		fill: transparent;
+		cursor: pointer;
+		outline: none;
+	}
+
+	/* Same white outline as other selections. */
+	.plot-area.selected,
+	.plot-area:focus-visible {
+		stroke: var(--light);
+		stroke-width: 3px;
+		vector-effect: non-scaling-stroke;
+	}
+
+	/* Axes and labels lie on the background but shouldn't block it. */
+	.axis-line,
+	.direction-label {
+		pointer-events: none;
+	}
+
 	.axis-line {
 		stroke: var(--light);
 		stroke-width: 1;
@@ -213,5 +293,14 @@
 		stroke-opacity: 0.65;
 		stroke-width: 0.65;
 		vector-effect: non-scaling-stroke;
+		cursor: pointer;
+	}
+
+	/* Same white outline as selected tiles and lanes. */
+	.song-dot.selected,
+	.song-dot:focus-visible {
+		stroke-opacity: 1;
+		stroke-width: 3px;
+		outline: none;
 	}
 </style>

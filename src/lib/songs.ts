@@ -12,6 +12,8 @@ export interface SongContext {
 /** Metric values over the course of a song, sampled at equal steps, averaged over its plays. */
 export interface SongTimeline {
 	pace: number[];
+	/** My usual pace at the same spots (from other runs there); null if rarely run there. */
+	usualPace: number[] | null;
 	heartRate: number[];
 	cadence: number[];
 }
@@ -51,6 +53,12 @@ export interface SongItem {
 		paceDelta: number | null;
 	};
 	timeline: SongTimeline | null;
+	/**
+	 * Pace in a song's last 10 s minus its first 10 s, each relative to my usual pace at the
+	 * same spots (so terrain cancels out), in s/km (negative = got faster),
+	 * averaged over completed plays that were neither first nor last song of a run.
+	 */
+	paceChange: { delta: number; count: number } | null;
 }
 
 interface Play extends SongPlay {
@@ -135,7 +143,15 @@ function toSongItem(id: string, plays: Play[]): SongItem {
 					? Math.round(comparedPace * 60) - Math.round(previousPace * 60)
 					: null
 		},
-		timeline: songTimelines[id] ?? null
+		timeline: songTimelines[id]
+			? {
+					pace: songTimelines[id].pace,
+					usualPace: songTimelines[id].usualPace,
+					heartRate: songTimelines[id].heartRate,
+					cadence: songTimelines[id].cadence
+				}
+			: null,
+		paceChange: songTimelines[id]?.paceChange ?? null
 	};
 }
 
@@ -146,6 +162,20 @@ export const allSongs: SongItem[] = Array.from(
 );
 
 export const songsById = new Map(allSongs.map((song) => [song.id, song]));
+
+/**
+ * Songs listened to with a known energy and pace (the song-energy diagram's dots),
+ * most energetic first.
+ */
+export const songsByEnergy = allSongs
+	.filter(
+		(song) => song.playCount > 0 && song.summary.energy !== null && song.summary.pace !== null
+	)
+	.sort(
+		(songA, songB) =>
+			descending(songA.summary.energy, songB.summary.energy) ||
+			songA.label.localeCompare(songB.label)
+	);
 
 /** Named song selections for SongsGrid. */
 export const SONG_FILTERS = {
@@ -159,7 +189,11 @@ export const SONG_FILTERS = {
 		comparison.pace !== null &&
 		comparison.pace < MAX_AVERAGE_PACE_MIN_KM &&
 		comparison.paceDelta < 0 &&
-		comparison.paceDelta >= -MAX_REALISTIC_PACE_IMPROVEMENT_SEC_KM
+		comparison.paceDelta >= -MAX_REALISTIC_PACE_IMPROVEMENT_SEC_KM,
+	/** Songs that got faster from their first to their last 10 seconds. */
+	paceIncrease: ({ paceChange }: SongItem) => paceChange !== null && paceChange.delta < 0,
+	/** Songs that got slower from their first to their last 10 seconds. */
+	paceDecrease: ({ paceChange }: SongItem) => paceChange !== null && paceChange.delta > 0
 } satisfies Record<string, (song: SongItem) => boolean>;
 
 export type SongFilter = keyof typeof SONG_FILTERS;
