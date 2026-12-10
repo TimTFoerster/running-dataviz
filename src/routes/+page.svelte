@@ -90,14 +90,14 @@
             trackColor="var(--yellow)"
             trackOpacity={0.5}
             trackBlend="normal"
-            trackStrokeWidth={3}
+            trackStrokeWidth={4}
             ariaLabel="Karte des Olympiaparks mit allen Trainingsläufen. Häufig gelaufene Strecken sind kräftiger."
         />
     </StorySection>
 
-    <StorySection title="Auswertung" headingLevel={2}>
+    <!-- <StorySection title="Auswertung" headingLevel={2}>
         <p class="hint">Bewege deine Maus bei den Auswertungen auf die Inhalte, um Details anzuzeigen</p>
-    </StorySection>
+    </StorySection> -->
 
     <StorySection
         title="Meine schnellsten Läufe"
@@ -162,25 +162,6 @@
     </StorySection>
 
     <StorySection
-        title="Song-Energie vs. Pace"
-        subtitle="{playedSongCount} Songs"
-        description="Spotify bewertet Songs nach 'Energie'. Jeder Punkt steht für einen im Training gehörten Song."
-    >
-        {#snippet aside()}
-            <Legend title="Gehört als:" legendItems={SONG_POSITION_LEGEND} layout="column" />
-        {/snippet}
-        <OppositeDiagram
-            id="song-energy"
-            showHeader={false}
-            bind:songCount={playedSongCount}
-            bind:hoveredId={diagramHoveredId}
-            bind:selectedId={diagramSelectedId}
-            bind:allSongsHovered
-            bind:allSongsSelected
-        />
-    </StorySection>
-
-    <StorySection
         title="Songs, die mich am meisten beschleunigt haben"
         description="Meine Pace während eines Songs, verglichen mit meiner üblichen Pace an denselben Stellen. Ohne den ersten und letzten Song eines Laufs und ohne selten gelaufene Strecken."
     >
@@ -218,6 +199,29 @@
     </StorySection>
 
     <StorySection
+        title="Song-Energie vs. Pace"
+        subtitle="{playedSongCount} Songs"
+        description="Spotify bewertet Songs nach 'Energie'. Jeder Punkt steht für einen im Training gehörten Song."
+    >
+        {#snippet aside()}
+            <Legend title="Gehört als:" legendItems={SONG_POSITION_LEGEND} layout="column" />
+        {/snippet}
+        <OppositeDiagram
+            id="song-energy"
+            showHeader={false}
+            bind:songCount={playedSongCount}
+            bind:hoveredId={diagramHoveredId}
+            bind:selectedId={diagramSelectedId}
+            bind:allSongsHovered
+            bind:allSongsSelected
+        />
+    </StorySection>
+
+    <StorySection title="Genre-Rennen nach Pace" description="Bei welchem Genre bin ich im Schnitt am schnellsten gelaufen?">
+        <GenreRace color={COLOR_VARS.green} metric="pace" top={5} showSubgenres={false} bind:activeGenre={paceGenre} />
+    </StorySection>
+
+    <StorySection
         title="Songs, die zu meiner Kadenz passen (change me)"
         description="Wie nah meine Schrittfrequenz (durchgezogen) am Takt des Songs (gestrichelt) lag, über den ganzen Song gemittelt. Halbes und doppeltes Tempo zählen auch: 170 Schritte zu 85 BPM sind ebenfalls im Takt."
     >
@@ -233,10 +237,6 @@
             tileColor={colors.secondary}
             metrics={["cadence", "bpm"]}
         />
-    </StorySection>
-
-    <StorySection title="Genre-Rennen nach Pace" description="Bei welchem Genre bin ich im Schnitt am schnellsten gelaufen?">
-        <GenreRace color={COLOR_VARS.green} metric="pace" top={5} showSubgenres={false} bind:activeGenre={paceGenre} />
     </StorySection>
 
     <StorySection

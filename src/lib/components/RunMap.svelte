@@ -328,10 +328,10 @@
 
 	.annotation-label {
 		flex: none;
-		padding: 0.15rem 0.5rem;
+		padding: 0.25rem 0.5rem;
 		background: var(--annotation-color);
 		color: var(--light);
-		font-size: 0.95rem;
+		font-size: 1rem;
 		white-space: nowrap;
 	}
 

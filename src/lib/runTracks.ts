@@ -132,14 +132,15 @@ export const olympiaparkMapView: ViewBox = [255, 70, 660, 940];
 
 /** Landmarks that can be labelled on the Olympiapark map, placed by hand in track units. */
 const LANDMARKS = {
-	dorf: { label: 'Olympisches Dorf', x: 563, y: 287 },
-	tum: { label: 'TUM Campus', x: 511, y: 372 },
-	halle: { label: 'Olympiahalle', x: 611, y: 517 },
+	dorf: { label: 'Olympisches Dorf', x: 623, y: 247 },
+	tum: { label: 'TUM Campus', x: 480, y: 302 },
+	halle: { label: 'Olympiahalle', x: 605, y: 507 },
 	stadion: { label: 'Olympiastadion', x: 500, y: 581 },
-	see: { label: 'Olympiasee', x: 654, y: 619 },
+	see: { label: 'Olympiasee', x: 620, y: 624 },
 	seeAbkuerzung: { label: 'See-Abkürzung', x: 742, y: 585 },
-	berg: { label: 'Olympiaberg', x: 622, y: 743 },
-	tollwood: { label: 'Tollwood-Gelände', x: 605, y: 884 }
+	berg: { label: 'Olympiaberg', x: 644, y: 720 },
+	tollwood: { label: 'Tollwood-Gelände', x: 555, y: 834 },
+	tollwoodAbkuerzung: { label: 'Tollwood-Abkürzung', x: 560, y: 784 }
 } satisfies Record<string, { label: string; x: number; y: number }>;
 
 type LandmarkId = keyof typeof LANDMARKS;
@@ -162,9 +163,9 @@ export const olympiaparkLandmarks = pickLandmarks([
  */
 const FEATURED_RUNS: { id: string; landmarks: LandmarkId[] }[] = [
 	{ id: '404504262917', landmarks: ['see', 'seeAbkuerzung'] },
-	{ id: '427755622415', landmarks: ['tum', 'stadion', 'halle', 'dorf'] },
+	{ id: '427755622415', landmarks: ['tum', 'stadion', 'halle', 'dorf', 'tollwood'] },
 	{ id: '402452230867', landmarks: ['berg', 'see'] },
-	{ id: '442655146466', landmarks: ['see', 'tollwood'] }
+	{ id: '442655146466', landmarks: ['see', 'tollwood', 'tollwoodAbkuerzung'] }
 ];
 
 export const featuredRunIds = FEATURED_RUNS.map((run) => run.id);
