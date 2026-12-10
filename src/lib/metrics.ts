@@ -1,10 +1,12 @@
 import { quantileSorted, scaleLinear } from 'd3';
 import { BASE_COLORS } from '#lib/constants.js';
+import dancingIcon from '#lib/assets/icons/dancing.png';
 
-export type MetricKey = 'pace' | 'distance' | 'heartRate' | 'cadence' | 'bpm';
-
-/** Metrics measured on a run (as opposed to properties of the music). */
-export type RunMetricKey = Exclude<MetricKey, 'bpm'>;
+/** Metrics measured on a run. */
+export type RunMetricKey = 'pace' | 'distance' | 'heartRate' | 'cadence';
+/** Properties of the music itself (Spotify-style audio features). */
+export type AudioFeatureKey = 'bpm' | 'energy' | 'valence' | 'danceability';
+export type MetricKey = RunMetricKey | AudioFeatureKey;
 
 export interface MetricRange {
 	min: number;
@@ -15,13 +17,30 @@ export type MetricColors = Record<MetricKey, string>;
 
 export const METRICS: Record<
 	MetricKey,
-	{ label: string; icon: string; unit: string; inverted: boolean }
+	{
+		label: string;
+		/** Material Symbols name. */
+		icon: string;
+		/** Image used instead of `icon`, for symbols Material doesn't have (drawn as a mask). */
+		iconUrl?: string;
+		unit: string;
+		inverted: boolean;
+	}
 > = {
 	pace: { label: 'Pace', icon: 'speed', unit: 'min/km', inverted: true },
 	distance: { label: 'Distanz', icon: 'route', unit: 'Kilometer', inverted: false },
 	heartRate: { label: 'Puls', icon: 'ecg_heart', unit: 'bpm', inverted: false },
 	cadence: { label: 'Kadenz', icon: 'steps', unit: 'Schritte pro Minute', inverted: false },
-	bpm: { label: 'Song-BPM', icon: 'music_note', unit: 'BPM', inverted: false }
+	bpm: { label: 'Song-BPM', icon: 'music_note', unit: 'BPM', inverted: false },
+	energy: { label: 'Energie', icon: 'bolt', unit: '%', inverted: false },
+	valence: { label: 'Stimmung', icon: 'mood', unit: '%', inverted: false },
+	danceability: {
+		label: 'Tanzbarkeit',
+		icon: 'dancing',
+		iconUrl: dancingIcon,
+		unit: '%',
+		inverted: false
+	}
 };
 
 const METRIC_KEYS = Object.keys(METRICS) as MetricKey[];
@@ -29,6 +48,7 @@ const METRIC_KEYS = Object.keys(METRICS) as MetricKey[];
 /**
  * Assign each run metric a base color that is not already used by the page.
  * The song's BPM shares the cadence color, as both are measured per minute and meant to be compared.
+ * The other audio features reuse the remaining three colors, in the same order.
  */
 export function getMetricColors(excludedColors: string[]): MetricColors {
 	const [pace, distance, heartRate, cadence] = BASE_COLORS.filter(
@@ -37,7 +57,16 @@ export function getMetricColors(excludedColors: string[]): MetricColors {
 	if (!pace || !distance || !heartRate || !cadence) {
 		throw new Error('At least four meter colors must remain after excluding page colors');
 	}
-	return { pace, distance, heartRate, cadence, bpm: cadence };
+	return {
+		pace,
+		distance,
+		heartRate,
+		cadence,
+		bpm: cadence,
+		energy: pace,
+		valence: distance,
+		danceability: heartRate
+	};
 }
 
 const isFiniteNumber = (value: unknown): value is number =>

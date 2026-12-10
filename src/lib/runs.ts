@@ -18,6 +18,8 @@ export interface SongPlay {
 	run_avg_cadence_spm: number;
 	bpm: number | null;
 	energy: number | null;
+	valence: number | null;
+	danceability: number | null;
 }
 
 interface Stats {

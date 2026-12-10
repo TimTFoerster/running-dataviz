@@ -2,12 +2,18 @@
 	import TileGrid from './TileGrid.svelte';
 	import RunTile from './RunTile.svelte';
 	import { olympiaparkRuns, type RunItem, type RunSummary } from '#lib/runs.ts';
-	import { getMetricColors, getRange, sortAndLimit, type SortDirection } from '#lib/metrics.ts';
+	import {
+		getMetricColors,
+		getRange,
+		sortAndLimit,
+		type SortDirection
+	} from '#lib/metrics.ts';
 
 	type SortKey = 'date' | 'label' | keyof RunSummary;
 
 	let {
 		runs = olympiaparkRuns,
+		ids,
 		selectedId = $bindable(null),
 		hoveredId = $bindable(null),
 		activeRun = $bindable(undefined),
@@ -16,10 +22,14 @@
 		showDistanceBestMarker = true,
 		sortBy = null,
 		sortDirection = 'asc',
-		limit = null
+		limit = null,
+		layout = 'grid',
+		descriptions = {}
 	}: {
 		/** Runs (or laps) to show; defaults to all Olympiapark runs. */
 		runs?: RunItem[];
+		/** Show only these runs, in this order. */
+		ids?: string[];
 		selectedId?: string | null;
 		hoveredId?: string | null;
 		/** The hovered run, or else the selected one. */
@@ -30,7 +40,20 @@
 		sortBy?: SortKey | null;
 		sortDirection?: SortDirection;
 		limit?: number | null;
+		/** `grid`: tiles with metric bars; `list`: route tiles with date and distance beside them. */
+		layout?: 'grid' | 'list';
+		/** Extra text per run id, shown under date and distance in the `list` layout. */
+		descriptions?: Record<string, string>;
 	} = $props();
+
+	const shownRuns = $derived(
+		ids ? ids.flatMap((id) => runs.find((run) => run.id === id) ?? []) : runs
+	);
+
+	const formatDate = (value: string) =>
+		new Intl.DateTimeFormat('de-DE', { dateStyle: 'long', timeZone: 'Europe/Berlin' }).format(
+			new Date(value)
+		);
 
 	function getSortValue(run: RunItem, key: SortKey) {
 		if (key === 'label') return run.label;
@@ -39,7 +62,7 @@
 	}
 
 	const visibleRuns = $derived(
-		sortAndLimit(runs, sortBy && ((run) => getSortValue(run, sortBy)), sortDirection, limit)
+		sortAndLimit(shownRuns, sortBy && ((run) => getSortValue(run, sortBy)), sortDirection, limit)
 	);
 
 	// Meter heights and "best" markers compare against all runs, not only the visible ones.
@@ -60,8 +83,51 @@
 	bind:activeItem={activeRun}
 	{color}
 	{tileColor}
+	{layout}
 >
 	{#snippet tile(run, tileProps)}
-		<RunTile {run} {metricRanges} {metricColors} {showDistanceBestMarker} {...tileProps} />
+		{#if layout === 'list'}
+			<div class="run-row">
+				<div class="run-row-tile">
+					<RunTile
+						{run}
+						{metricRanges}
+						{metricColors}
+						{showDistanceBestMarker}
+						showMetrics={false}
+						{...tileProps}
+					/>
+				</div>
+				<div class="run-row-text">
+					<strong>{formatDate(run.startTime)}</strong>
+					<span>{run.summary.distance.toFixed(1).replace('.', ',')} km</span>
+					{#if descriptions[run.id]}
+						<p>{descriptions[run.id]}</p>
+					{/if}
+				</div>
+			</div>
+		{:else}
+			<RunTile {run} {metricRanges} {metricColors} {showDistanceBestMarker} {...tileProps} />
+		{/if}
 	{/snippet}
 </TileGrid>
+
+<style>
+	.run-row {
+		display: grid;
+		grid-template-columns: var(--run-row-tile-size, 7rem) minmax(0, 1fr);
+		align-items: start;
+		gap: 1rem;
+	}
+
+	.run-row-tile {
+		width: var(--run-row-tile-size, 7rem);
+	}
+
+	.run-row-text {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		font-size: 0.95rem;
+	}
+</style>

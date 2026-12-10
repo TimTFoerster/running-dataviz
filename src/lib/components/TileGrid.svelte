@@ -25,6 +25,7 @@
 		onHover,
 		color,
 		tileColor,
+		layout = 'grid',
 		tile
 	}: {
 		items: T[];
@@ -36,6 +37,8 @@
 		onHover?: (id: string | null) => void;
 		color: string;
 		tileColor: string;
+		/** `grid`: tiles in columns; `list`: one item per row (e.g. a tile with text beside it). */
+		layout?: 'grid' | 'list';
 		tile: Snippet<[T, TileProps]>;
 	} = $props();
 
@@ -72,7 +75,12 @@
 	});
 </script>
 
-<section class="tile-grid" style:--grid-color={color} style:--tile-color={tileColor}>
+<section
+	class="tile-grid"
+	class:list={layout === 'list'}
+	style:--grid-color={color}
+	style:--tile-color={tileColor}
+>
 	{#each items as item (item.id)}
 		{@render tile(item, {
 			selected: selectedId === item.id,
@@ -95,5 +103,11 @@
 		width: calc(var(--cols) * var(--item-size) + (var(--cols) - 1) * var(--grid-gap));
 
 		grid-template-columns: repeat(var(--cols), var(--item-size));
+	}
+
+	.tile-grid.list {
+		grid-auto-rows: auto;
+		grid-template-columns: minmax(0, 1fr);
+		width: 100%;
 	}
 </style>

@@ -91,6 +91,7 @@
 
 <div
 	class="run-map"
+	class:has-active={!!activeRunId}
 	class:custom-stroke={trackStrokeWidth !== undefined}
 	role="img"
 	aria-label={fullLabel}
@@ -166,12 +167,19 @@
 		display: block;
 		width: 100%;
 		height: 100%;
+		transition: filter 0.2s ease;
+	}
+
+	/* While a run is highlighted, the map steps back so the route stands out. */
+	.run-map.has-active .map-base {
+		filter: brightness(0.75);
 	}
 
 	.route-layer {
 		position: absolute;
 		inset: 0;
 		opacity: var(--track-opacity);
+		transition: opacity 0.2s ease;
 		mix-blend-mode: var(--track-blend);
 		pointer-events: none;
 	}
@@ -188,6 +196,11 @@
 		color: var(--track-color);
 	}
 
+	/* While one run is highlighted, the other runs are hidden. */
+	.run-map.has-active .route-layer:not(.highlighted) {
+		opacity: 0;
+	}
+
 	.route-layer.highlighted {
 		z-index: 1;
 		opacity: 1;
@@ -195,10 +208,12 @@
 	}
 
 	.route-layer.highlighted :global(.route-svg) {
-		color: var(--orange);
+		color: var(--blue);
 	}
 
+	/* Labels stay on top of everything else, including a highlighted run. */
 	.annotations {
+		z-index: 3;
 		pointer-events: none;
 	}
 

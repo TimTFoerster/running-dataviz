@@ -5,6 +5,7 @@
 	import Legend from '#lib/components/Legend.svelte';
 	import MetricLegend from '#lib/components/MetricLegend.svelte';
 	import SongTileLegend from '#lib/components/SongTileLegend.svelte';
+	import { FEATURE_ICONS } from '#lib/components/SongFeaturesTile.svelte';
 	import OppositeDiagram, { SONG_POSITION_LEGEND } from '#lib/components/OppositeDiagram.svelte';
 	import RunsGrid from '#lib/components/RunsGrid.svelte';
     import SongsGrid from '#lib/components/SongsGrid.svelte';
@@ -13,7 +14,8 @@
 	import SongDetails from '#lib/components/SongDetails.svelte';
 	import { COLOR_VARS, PAGE_COLORS } from '#lib/constants.js';
 	import {
-		olympiaparkLandmarks,
+		featuredRunIds,
+		landmarksForRun,
 		olympiaparkMap,
 		olympiaparkMapView,
 		runTracks
@@ -24,6 +26,9 @@
 	const colors = PAGE_COLORS.index;
 
 	let activeRun = $state<RunItem>();
+	/** Example run hovered next to the map; wins over the runs grid further down. */
+	let mapRun = $state<RunItem>();
+	const shownRun = $derived(mapRun ?? activeRun);
 	let diagramHoveredId = $state<string | null>(null);
 	let diagramSelectedId = $state<string | null>(null);
 	let allSongsHovered = $state(false);
@@ -33,6 +38,7 @@
 	let paceIncreaseSong = $state<SongItem>();
 	let paceDecreaseSong = $state<SongItem>();
 	let cadenceSong = $state<SongItem>();
+	let featureSong = $state<SongItem>();
 	let playsGenre = $state<GenreCount>();
 	let paceGenre = $state<GenreCount>();
 	let usualPaceGenre = $state<GenreCount>();
@@ -44,7 +50,7 @@
 	const showAllSongs = $derived(allSongsHovered || (allSongsSelected && !activeGenre));
 	const activeSong = $derived(
 		songById(diagramHoveredId) ??
-			(showAllSongs || activeGenre ? undefined : (songById(diagramSelectedId) ?? gridSong ?? paceIncreaseSong ?? paceDecreaseSong ?? cadenceSong))
+			(showAllSongs || activeGenre ? undefined : (songById(diagramSelectedId) ?? gridSong ?? paceIncreaseSong ?? paceDecreaseSong ?? cadenceSong ?? featureSong))
 	);
 </script>
 
@@ -64,12 +70,23 @@
     </StorySection>
 
     <StorySection description="Der Großteil meines Trainings fand im Olympiapark statt, wo ich immer wieder ähnliche Strecken gelaufen bin.">
+        {#snippet aside()}
+            <div class="map-runs">
+                <RunsGrid
+                    ids={featuredRunIds}
+                    layout="list"
+                    bind:activeRun={mapRun}
+                    color={colors.primary}
+                    tileColor={colors.secondary}
+                />
+            </div>
+        {/snippet}
         <RunMap
             tracks={runTracks}
             map={olympiaparkMap}
             view={olympiaparkMapView}
-            annotations={olympiaparkLandmarks}
-            activeRunId={activeRun?.id}
+            annotations={landmarksForRun(mapRun?.id)}
+            activeRunId={shownRun?.id}
             trackColor="var(--yellow)"
             trackOpacity={0.5}
             trackBlend="normal"
@@ -111,6 +128,32 @@
             color={colors.primary}
             tileColor={colors.secondary}
             metrics={["pace"]}
+        />
+    </StorySection>
+
+    <StorySection
+        title="Meine 5 meistgehörten Songs"
+        subtitle="Sortiert nach Wiedergaben"
+        description="Wie Spotify diese Songs einschätzt: Tempo in BPM, dazu Energie, Stimmung (wie positiv ein Song klingt) und Tanzbarkeit, jeweils von 0 bis 100 %."
+    >
+        {#snippet aside()}
+            <MetricLegend
+                color={colors.primary}
+                tileColor={colors.secondary}
+                metrics={["bpm", "energy", "valence", "danceability"]}
+                icons={FEATURE_ICONS}
+                title="Farben der Audio-Features"
+            />
+        {/snippet}
+        <SongsGrid
+            variant="features"
+            filter="played"
+            sortBy="playCount"
+            sortDirection="desc"
+            limit={5}
+            bind:activeSong={featureSong}
+            color={colors.primary}
+            tileColor={colors.secondary}
         />
     </StorySection>
 
@@ -212,7 +255,7 @@
 	/>
 {:else}
 	<SongsList
-		run={activeRun}
+		run={shownRun}
 		genre={activeGenre}
 		songs={showAllSongs ? songsByEnergy : null}
 		title="Alle Songs"
@@ -262,6 +305,10 @@
 	.stats span {
 		margin-top: 0.35rem;
 		font-size: 0.9rem;
+	}
+
+	.map-runs {
+		margin-top: 1.5rem;
 	}
 
 	.hint {

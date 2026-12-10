@@ -41,6 +41,10 @@ export interface SongItem {
 		cadence: number;
 		/** Tempo of the song itself. */
 		bpm: number | null;
+		/** 0 to 1: how positive the song sounds. */
+		valence: number | null;
+		/** 0 to 1: how well it suits dancing. */
+		danceability: number | null;
 		/** Energy of the song itself, 0 to 1. */
 		energy: number | null;
 	};
@@ -156,7 +160,9 @@ function toSongItem(id: string, plays: Play[]): SongItem {
 			heartRate: average(plays, (play) => play.run_avg_heart_rate) ?? 0,
 			cadence: cadence ?? 0,
 			bpm,
-			energy: average(plays, (play) => play.energy)
+			energy: average(plays, (play) => play.energy),
+			valence: average(plays, (play) => play.valence),
+			danceability: average(plays, (play) => play.danceability)
 		},
 		comparison: {
 			count: comparedPlays.length,

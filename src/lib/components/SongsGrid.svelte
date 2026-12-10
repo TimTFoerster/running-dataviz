@@ -1,17 +1,25 @@
 <script lang="ts">
 	import TileGrid from './TileGrid.svelte';
 	import SongTile, { SONG_METRIC_KEYS, type SongMetricKey } from './SongTile.svelte';
+	import SongFeaturesTile, { AUDIO_FEATURE_KEYS } from './SongFeaturesTile.svelte';
 	import { allSongs, SONG_FILTERS, type SongFilter, type SongItem } from '#lib/songs.ts';
 	import {
 		getMetricColors,
 		getRange,
 		sortAndLimit,
+		type AudioFeatureKey,
 		type MetricRange,
 		type SortDirection
 	} from '#lib/metrics.ts';
 
 	type SortKey =
-		'label' | 'playCount' | 'paceDelta' | 'paceVsUsual' | 'cadenceVsBpm' | SongMetricKey;
+		| 'label'
+		| 'playCount'
+		| 'paceDelta'
+		| 'paceVsUsual'
+		| 'cadenceVsBpm'
+		| SongMetricKey
+		| AudioFeatureKey;
 	type TimelineMetricKey = Exclude<SongMetricKey, 'bpm'>;
 	const TIMELINE_METRIC_KEYS: TimelineMetricKey[] = ['pace', 'heartRate', 'cadence'];
 
@@ -29,7 +37,9 @@
 		sortBy = 'pace',
 		sortDirection = 'asc',
 		limit = null,
-		metrics = SONG_METRIC_KEYS
+		metrics = SONG_METRIC_KEYS,
+		variant = 'timeline',
+		features = AUDIO_FEATURE_KEYS
 	}: {
 		/** Which songs to show (see SONG_FILTERS); ignored when `songs` is given. */
 		filter?: SongFilter;
@@ -45,6 +55,13 @@
 		limit?: number | null;
 		/** Metrics shown on each tile, e.g. ['pace'] or ['pace', 'heartRate']. Defaults to all. */
 		metrics?: SongMetricKey[];
+		/**
+		 * `timeline`: my pace, heart rate and cadence as lines over the song (SongTile).
+		 * `features`: the song's audio features as bars (SongFeaturesTile).
+		 */
+		variant?: 'timeline' | 'features';
+		/** Audio features shown as bars in the `features` variant, in this order. */
+		features?: AudioFeatureKey[];
 	} = $props();
 
 	const sourceSongs = $derived(songs ?? allSongs.filter(SONG_FILTERS[filter]));
@@ -83,6 +100,18 @@
 		return { ...ranges, bpm: ranges.cadence };
 	});
 
+	// Shares (energy, valence, danceability) are on a fixed 0–1 scale; BPM spans the shown songs.
+	const featureRanges = $derived.by((): Record<AudioFeatureKey, MetricRange> => {
+		const share = { min: 0, max: 1 };
+		const bpms = visibleSongs.flatMap((song) => song.summary.bpm ?? []);
+		return {
+			bpm: bpms.length > 0 ? getRange(bpms) : share,
+			energy: share,
+			valence: share,
+			danceability: share
+		};
+	});
+
 	const metricColors = $derived(getMetricColors([color, tileColor]));
 </script>
 
@@ -95,6 +124,10 @@
 	{tileColor}
 >
 	{#snippet tile(song, tileProps)}
-		<SongTile {song} {timelineRanges} {metricColors} metricKeys={metrics} {...tileProps} />
+		{#if variant === 'features'}
+			<SongFeaturesTile {song} {featureRanges} {metricColors} {features} {...tileProps} />
+		{:else}
+			<SongTile {song} {timelineRanges} {metricColors} metricKeys={metrics} {...tileProps} />
+		{/if}
 	{/snippet}
 </TileGrid>

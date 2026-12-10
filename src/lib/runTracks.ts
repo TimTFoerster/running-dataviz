@@ -124,13 +124,47 @@ export const halfMarathonTracks: RunTrack[] = halfMarathonSvgEntries.map(([path,
  */
 export const olympiaparkMapView: ViewBox = [255, 70, 660, 940];
 
-/** Landmarks labelled on the Olympiapark map, placed by hand in track units. */
-export const olympiaparkLandmarks: { label: string; x: number; y: number }[] = [
-	{ label: 'Olympisches Dorf', x: 563, y: 287 },
-	{ label: 'TUM Campus', x: 511, y: 372 },
-	{ label: 'Olympiahalle', x: 611, y: 517 },
-	{ label: 'Olympiastadion', x: 500, y: 581 },
-	{ label: 'Olympiasee', x: 654, y: 619 },
-	{ label: 'Olympiaberg', x: 622, y: 743 },
-	{ label: 'Tollwood-Gelände', x: 605, y: 884 }
+/** Landmarks that can be labelled on the Olympiapark map, placed by hand in track units. */
+const LANDMARKS = {
+	dorf: { label: 'Olympisches Dorf', x: 563, y: 287 },
+	tum: { label: 'TUM Campus', x: 511, y: 372 },
+	halle: { label: 'Olympiahalle', x: 611, y: 517 },
+	stadion: { label: 'Olympiastadion', x: 500, y: 581 },
+	see: { label: 'Olympiasee', x: 654, y: 619 },
+	seeAbkuerzung: { label: 'See-Abkürzung', x: 742, y: 585 },
+	berg: { label: 'Olympiaberg', x: 622, y: 743 },
+	tollwood: { label: 'Tollwood-Gelände', x: 605, y: 884 }
+} satisfies Record<string, { label: string; x: number; y: number }>;
+
+type LandmarkId = keyof typeof LANDMARKS;
+const pickLandmarks = (ids: LandmarkId[]) => ids.map((id) => LANDMARKS[id]);
+
+/** Landmarks labelled on the map by default. */
+export const olympiaparkLandmarks = pickLandmarks([
+	'dorf',
+	'tum',
+	'halle',
+	'stadion',
+	'see',
+	'berg',
+	'tollwood'
+]);
+
+/**
+ * Runs featured next to the map, in this order. While one is hovered, the map labels only
+ * its own landmarks instead of the default ones.
+ */
+const FEATURED_RUNS: { id: string; landmarks: LandmarkId[] }[] = [
+	{ id: '404504262917', landmarks: ['see', 'seeAbkuerzung'] },
+	{ id: '427755622415', landmarks: ['tum', 'stadion', 'halle', 'dorf'] },
+	{ id: '402452230867', landmarks: ['berg', 'see'] },
+	{ id: '442655146466', landmarks: ['see', 'tollwood'] }
 ];
+
+export const featuredRunIds = FEATURED_RUNS.map((run) => run.id);
+
+/** The landmarks to label while `runId` is highlighted: a featured run's own, else the default. */
+export function landmarksForRun(runId: string | null | undefined) {
+	const featured = FEATURED_RUNS.find((run) => run.id === runId);
+	return featured ? pickLandmarks(featured.landmarks) : olympiaparkLandmarks;
+}
