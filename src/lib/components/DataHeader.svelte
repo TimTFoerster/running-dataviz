@@ -46,10 +46,10 @@
 		display: flex;
 		flex-direction: column;
 		justify-content: space-between;
-        align-items: end;
+        align-items: start;
         flex: none;
         width: var(--data-header-width);
-        text-align: right;
+        text-align: left;
 	}
 
 	.title-subtitle {
@@ -61,7 +61,7 @@
 
 	/* Right-aligned like the rest of the header. */
 	.legend :global(.metric-legend) {
-		align-items: flex-end;
+		align-items: start;
 	}
 
 	/* The map fills the header's width, keeping room on the left for its labels. */

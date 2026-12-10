@@ -53,6 +53,7 @@
 				>
 					<span
 						class="meter"
+						class:has-best={meter.isBest}
 						style:--meter-height={`${meter.height}%`}
 						style:--metric-color={meter.color}
 					>
@@ -145,8 +146,15 @@
 		justify-content: end;
 		align-items: center;
 		height: var(--meter-height);
+		/* Even at the lowest values, leave room for value, icon and the gap between them. */
+		min-height: calc(0.5rem + var(--meter-font-size, 1rem) * 2.2 + 0.3rem);
 		padding: 0.25rem 0.1rem;
 		text-align: center;
+	}
+
+	/* The star under the value needs room as well. */
+	.meter.has-best {
+		min-height: calc(0.5rem + var(--meter-font-size, 1rem) * 2.2 + 1.15rem);
 	}
 
 	:global(.meter-tile:hover) .meter,

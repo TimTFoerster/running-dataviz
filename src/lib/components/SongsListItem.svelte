@@ -14,11 +14,12 @@
 </script>
 
 <script lang="ts">
-	import { formatPaceChange } from '#lib/metrics.ts';
+	import { formatPaceChange, METRICS } from '#lib/metrics.ts';
 
 	let { song }: { song: SongsListEntry } = $props();
 
 	const delta = $derived(song.paceDelta);
+	const isPace = $derived(song.stat?.unit === METRICS.pace.unit);
 	const deltaLabel = $derived(
 		delta === null
 			? ''
@@ -27,31 +28,34 @@
 </script>
 
 <li class="song">
-	<span class="song-stat">
-		{#if delta !== null}
-			<span
-				class="pace-delta"
-				class:pace-improved={delta < 0}
-				class:pace-worsened={delta > 0}
-				aria-label={deltaLabel}
-			>
-				{formatPaceChange(delta)}
-			</span>
-		{/if}
-		{#if song.stat}
-			<span class="stat-value" aria-label={song.stat.label}>{song.stat.value}</span>
-			<span class="stat-unit" aria-hidden="true">{song.stat.unit}</span>
-		{/if}
-	</span>
 	{#if song.image}
-		<img class="song-art" src={song.image} alt="" loading="lazy" decoding="async" />
+    <img class="song-art" src={song.image} alt="" loading="lazy" decoding="async" />
 	{:else}
-		<span class="song-art" aria-hidden="true"></span>
+    <span class="song-art" aria-hidden="true"></span>
 	{/if}
 	<span class="song-details">
 		<span class="song-title">{song.title}</span>
 		<span class="song-artist">{song.artist}</span>
 	</span>
+    <span class="song-stat">
+        {#if delta !== null}
+            <span
+                class="pace-delta"
+                class:pace-improved={delta < 0}
+                class:pace-worsened={delta > 0}
+                aria-label={deltaLabel}
+            >
+                {formatPaceChange(delta)}
+            </span>
+        {/if}
+        {#if song.stat}
+            {#if isPace}
+                <span class="material-symbols-outlined pace-icon" aria-hidden="true">{METRICS.pace.icon}</span>
+            {/if}
+            <span class="stat-value" aria-label={song.stat.label}>{song.stat.value}</span>
+            <span class="stat-unit" aria-hidden="true">{song.stat.unit}</span>
+        {/if}
+    </span>
 </li>
 
 <style>
@@ -63,13 +67,27 @@
 		align-items: center;
 	}
 
-	/* Delta, value and unit stacked, right-aligned against the cover. */
+	/* Delta, value and unit stacked, right-aligned; the pace icon sits left of the value. */
 	.song-stat {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-end;
+		display: grid;
+		grid-template-columns: auto auto;
+		column-gap: 0.5rem;
+		align-items: center;
+		justify-items: end;
 		line-height: 1.15;
 		text-align: right;
+	}
+
+	.pace-delta,
+	.stat-value,
+	.stat-unit {
+		grid-column: 2;
+	}
+
+	.pace-icon {
+		grid-column: 1;
+		font-size: 1.25rem;
+		font-variation-settings: 'FILL' 1;
 	}
 
 	.pace-delta {

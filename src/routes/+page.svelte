@@ -276,11 +276,15 @@
 		display: flex;
 		flex-direction: column;
 		gap: 4rem;
-		width: 100%;
-		max-width: 60rem;
+		/* Same width and edges as data header plus tile list on the other pages. */
+		flex: none;
+		width: var(--content-width);
 		height: 100vh;
-		overflow-y: auto;
-		padding: 1rem 2rem 4rem;
+		overflow-y: scroll;
+		padding: 1rem var(--list-padding) 4rem 2rem;
+		/* Text column as wide as the data header's text, content where the tile list starts. */
+		--story-text-width: calc(var(--data-header-width) - 4rem);
+		--story-gap: calc(2rem + var(--list-padding));
 		background-color: var(--page-primary);
 		color: var(--light);
 	}

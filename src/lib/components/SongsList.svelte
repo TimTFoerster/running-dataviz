@@ -176,8 +176,8 @@
 	/* Pace column as wide as its content, cover, then title and artist (see SongsListItem). */
 	.songs-list {
 		display: grid;
-		grid-template-columns: max-content 3.5rem minmax(0, 1fr);
-		row-gap: 1.5rem;
+		grid-template-columns: 3.5rem minmax(0, 1fr) max-content;
+		row-gap: 1rem;
 		column-gap: 0.75rem;
 		list-style: none;
 		margin: 0;

@@ -96,8 +96,8 @@
 		container-type: inline-size;
 	}
 
-	/* Narrow screens: text above its content. */
-	@container story (max-width: 44rem) {
+	/* Room for only one tile column: text above its content, so diagrams get the full width. */
+	@container story (max-width: 40rem) {
 		.story-section {
 			grid-template-columns: minmax(0, 1fr);
 		}

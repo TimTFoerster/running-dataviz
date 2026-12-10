@@ -22,13 +22,32 @@
 	--dark: #000000;
 
 	--navitem-size: 8rem;
-	--item-size: 10rem;
+	--item-size: 12rem;
 	--grid-gap: 1rem;
 	/* Page layout: navigation | data header | tile list | side panel (songs or song details). */
 	--data-header-width: 24rem;
 	--aside-min-width: 24rem;
 	--list-padding: 1rem;
 	--scrollbar-width: 1rem;
+	/* As many tile columns as fit next to the data header with the side panel at its minimum. */
+	--content-cols: max(
+		1,
+		round(
+			down,
+			(
+					100vw - var(--navitem-size) - var(--data-header-width) - var(--aside-min-width) -
+						var(--list-padding) * 2 - var(--scrollbar-width) + var(--grid-gap)
+				) /
+				(var(--item-size) + var(--grid-gap))
+		)
+	);
+	/* The tile columns' width, and the tile list with its padding and scrollbar. */
+	--tiles-width: calc(
+		var(--content-cols) * var(--item-size) + (var(--content-cols) - 1) * var(--grid-gap)
+	);
+	--list-width: calc(var(--tiles-width) + var(--list-padding) * 2 + var(--scrollbar-width));
+	/* Everything between navigation and side panel: data header plus tile list. */
+	--content-width: calc(var(--data-header-width) + var(--list-width));
 	/* Brightness of album covers on song tiles: darker keeps the colored lines readable. */
 	--cover-brightness: 0.75;
 	--grid-padding-x: 3rem;
