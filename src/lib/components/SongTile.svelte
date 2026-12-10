@@ -6,7 +6,7 @@
 </script>
 
 <script lang="ts">
-	import { curveCatmullRom, line } from 'd3';
+	import { area, curveCatmullRom, line } from 'd3';
 	import type { SongItem } from '#lib/songs.ts';
 	import type { TileProps } from './TileGrid.svelte';
 	import {
@@ -47,6 +47,9 @@
 		metricKeys?: SongMetricKey[];
 	} = $props();
 
+	/** Unique per tile, for the clip paths of the pace gap. */
+	const uid = $props.id();
+
 	let ownMetric = $state<MetricKey | null>(null);
 	const focusedMetric = $derived(previewMetric ?? ownMetric);
 
@@ -56,6 +59,36 @@
 			.x((_, index) => (index / (series.length - 1)) * 100)
 			.y(y)
 			.curve(curveCatmullRom)(series);
+	}
+
+	/**
+	 * Area between my pace and my usual pace, plus the regions above and below the usual pace
+	 * (higher = faster), used to clip it into a faster and a slower part.
+	 */
+	function gapPaths(series: number[], usual: number[], y: (value: number) => number) {
+		const points = series
+			.map((value, index) => ({
+				x: (index / (series.length - 1)) * 100,
+				value,
+				usual: usual[index]
+			}))
+			.filter((point) => Number.isFinite(point.value) && Number.isFinite(point.usual));
+		if (points.length < 2) return null;
+		const usualEdge = (edge: number) =>
+			area<(typeof points)[number]>()
+				.x((point) => point.x)
+				.y0(edge)
+				.y1((point) => y(point.usual))
+				.curve(curveCatmullRom)(points);
+		return {
+			gap: area<(typeof points)[number]>()
+				.x((point) => point.x)
+				.y0((point) => y(point.usual))
+				.y1((point) => y(point.value))
+				.curve(curveCatmullRom)(points),
+			faster: usualEdge(-10),
+			slower: usualEdge(110)
+		};
 	}
 
 	const metrics = $derived.by(() => {
@@ -89,6 +122,7 @@
 			// Pace also gets my usual pace at the same spots, as a dashed reference line.
 			const usual = key === 'pace' ? song.timeline?.usualPace : null;
 			const referencePath = usual && y ? seriesPath(usual, y) : null;
+			const gap = series && usual && y ? gapPaths(series, usual, y) : null;
 
 			return {
 				key,
@@ -99,7 +133,8 @@
 				color: metricColors[key],
 				dash: DASHED[key],
 				path,
-				referencePath
+				referencePath,
+				gap
 			};
 		});
 	});
@@ -138,6 +173,15 @@
 
 	<svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
 		{#each metrics as metric (metric.key)}
+			{#if metric.path && metric.gap}
+				<!-- Faster than usual (above the usual pace) vs. slower (below it). -->
+				<g class="gap" class:focused={focusedMetric === metric.key}>
+					<clipPath id="{uid}-faster"><path d={metric.gap.faster} /></clipPath>
+					<clipPath id="{uid}-slower"><path d={metric.gap.slower} /></clipPath>
+					<path class="gap-faster" d={metric.gap.gap} clip-path="url(#{uid}-faster)" />
+					<path class="gap-slower" d={metric.gap.gap} clip-path="url(#{uid}-slower)" />
+				</g>
+			{/if}
 			{#if metric.path}
 				<g
 					class="line"
@@ -243,6 +287,23 @@
 		opacity: 0.9;
 	}
 
+	.gap {
+		pointer-events: none;
+		transition: opacity 0.2s ease;
+	}
+
+	.gap path {
+		fill-opacity: 0.5;
+	}
+
+	.gap-faster {
+		fill: var(--blue);
+	}
+
+	.gap-slower {
+		fill: var(--orange);
+	}
+
 	.hit-area {
 		stroke: transparent;
 		stroke-width: 16px;
@@ -254,7 +315,8 @@
 		pointer-events: stroke;
 	}
 
-	.song-tile.metric-focus .line:not(.focused) {
+	.song-tile.metric-focus .line:not(.focused),
+	.song-tile.metric-focus .gap:not(.focused) {
 		opacity: 0.15;
 	}
 
@@ -315,6 +377,7 @@
 
 	@media (prefers-reduced-motion: reduce) {
 		.line,
+		.gap,
 		.legend,
 		.chip {
 			transition: none;
