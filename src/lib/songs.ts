@@ -54,11 +54,10 @@ export interface SongItem {
 	};
 	timeline: SongTimeline | null;
 	/**
-	 * Pace in a song's last 10 s minus its first 10 s, each relative to my usual pace at the
-	 * same spots (so terrain cancels out), in s/km (negative = got faster),
-	 * averaged over completed plays that were neither first nor last song of a run.
+	 * Pace during a song minus my usual pace at the same spots (so terrain cancels out),
+	 * in s/km (negative = faster than usual), averaged over completed plays that were neither first nor last song of a run.
 	 */
-	paceChange: { delta: number; count: number } | null;
+	paceVsUsual: { delta: number; count: number } | null;
 }
 
 interface Play extends SongPlay {
@@ -151,7 +150,7 @@ function toSongItem(id: string, plays: Play[]): SongItem {
 					cadence: songTimelines[id].cadence
 				}
 			: null,
-		paceChange: songTimelines[id]?.paceChange ?? null
+		paceVsUsual: songTimelines[id]?.paceVsUsual ?? null
 	};
 }
 
@@ -190,10 +189,10 @@ export const SONG_FILTERS = {
 		comparison.pace < MAX_AVERAGE_PACE_MIN_KM &&
 		comparison.paceDelta < 0 &&
 		comparison.paceDelta >= -MAX_REALISTIC_PACE_IMPROVEMENT_SEC_KM,
-	/** Songs that got faster from their first to their last 10 seconds. */
-	paceIncrease: ({ paceChange }: SongItem) => paceChange !== null && paceChange.delta < 0,
-	/** Songs that got slower from their first to their last 10 seconds. */
-	paceDecrease: ({ paceChange }: SongItem) => paceChange !== null && paceChange.delta > 0
+	/** Songs during which I ran faster than usual at the same spots. */
+	paceIncrease: ({ paceVsUsual }: SongItem) => paceVsUsual !== null && paceVsUsual.delta < 0,
+	/** Songs during which I ran slower than usual at the same spots. */
+	paceDecrease: ({ paceVsUsual }: SongItem) => paceVsUsual !== null && paceVsUsual.delta > 0
 } satisfies Record<string, (song: SongItem) => boolean>;
 
 export type SongFilter = keyof typeof SONG_FILTERS;

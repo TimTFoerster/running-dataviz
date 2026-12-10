@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { group, interpolateNumber, max, mean, range, rollup } from 'd3';
+import { group, interpolateNumber, mean, range, rollup } from 'd3';
 import { createLocationBaseline } from './locationBaseline.js';
 
 /**
@@ -16,9 +16,7 @@ const RESOLVED_ID = `\0${VIRTUAL_ID}`;
 const SAMPLES = 24;
 const HALF_MARATHON_RUN_ID = '456577483505';
 const MIN_SPEED_MPS = 0.5;
-/** Seconds at the start and at the end of a song whose pace is compared. */
-const EDGE_WINDOW_S = 10;
-/** Slower than this (min/km) means walking or standing: such windows say nothing about the music. */
+/** Slower than this (min/km) on average means walking or standing: says nothing about the music. */
 const MAX_RUNNING_PACE = 8;
 
 const toPace = (speedMps) => 1000 / 60 / speedMps;
@@ -68,25 +66,17 @@ function edgePlayIds(plays) {
 }
 
 /**
- * How the pace changed from a song's first EDGE_WINDOW_S seconds to its last ones, in s/km
- * (negative = faster), corrected for location: each window is measured against how fast I
- * usually run at those spots, so hills, turns and crossings cancel out.
- * Null if a window isn't running pace or lies where I've rarely run.
+ * How much faster or slower I ran during a song than I usually run at the same spots,
+ * in s/km (negative = faster). Comparing location by location cancels out hills, turns and
+ * crossings. Null if the song wasn't running pace or played where I've rarely run.
  */
-function paceChangeOf(play, baseline) {
-	const duration = max(play.timeline, (point) => point.elapsed_s);
-	const indicesWhere = (test) =>
-		play.timeline.flatMap((point, index) => (test(point) ? [index] : []));
-	const start = baseline.relativePace(
+function paceVsUsualOf(play, baseline) {
+	const result = baseline.relativePace(
 		play,
-		indicesWhere((point) => point.elapsed_s <= EDGE_WINDOW_S)
+		play.timeline.map((_, index) => index)
 	);
-	const end = baseline.relativePace(
-		play,
-		indicesWhere((point) => point.elapsed_s >= duration - EDGE_WINDOW_S)
-	);
-	if (!start || !end || start.pace > MAX_RUNNING_PACE || end.pace > MAX_RUNNING_PACE) return null;
-	return (end.relative - start.relative) * 60;
+	if (!result || result.pace > MAX_RUNNING_PACE) return null;
+	return result.relative * 60;
 }
 
 function buildTimelines(plays) {
@@ -115,11 +105,11 @@ function buildTimelines(plays) {
 		const cadence = average((point) => point.cadence_spm);
 		if (!speed || !heartRate || !cadence) continue;
 
-		// How the pace changed within the song: only completed plays from the middle of a run.
-		const changes = completed
+		// Pace compared with my usual pace there: only completed plays from the middle of a run.
+		const differences = completed
 			.filter((play) => !edgeIds.has(play.play_id))
-			.map((play) => paceChangeOf(play, baseline))
-			.filter((change) => change !== null);
+			.map((play) => paceVsUsualOf(play, baseline))
+			.filter((difference) => difference !== null);
 
 		// Usual pace at the spots where the song played, averaged like the pace itself.
 		const usualSpeed = averageSeries(
@@ -136,8 +126,10 @@ function buildTimelines(plays) {
 			usualPace: usualSpeed?.map((value) => Number(toPace(value).toFixed(2))) ?? null,
 			heartRate,
 			cadence,
-			paceChange:
-				changes.length > 0 ? { delta: Math.round(mean(changes)), count: changes.length } : null
+			paceVsUsual:
+				differences.length > 0
+					? { delta: Math.round(mean(differences)), count: differences.length }
+					: null
 		};
 	}
 	return timelines;

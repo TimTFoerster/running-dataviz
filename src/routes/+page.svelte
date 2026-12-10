@@ -104,11 +104,11 @@
         <div class="diagram-container">
             <DiagramHeader
                 title="Songs, die mich am meisten beschleunigt haben"
-                description="Pace in den letzten 10 Sekunden eines Songs gegenüber den ersten 10, jeweils verglichen mit meiner üblichen Pace an derselben Stelle. Ohne den ersten und letzten Song eines Laufs und ohne selten gelaufene Strecken."
+                description="Meine Pace während eines Songs, verglichen mit meiner üblichen Pace an denselben Stellen. Ohne den ersten und letzten Song eines Laufs und ohne selten gelaufene Strecken."
             />
             <SongsGrid
                 filter="paceIncrease"
-                sortBy="paceChange"
+                sortBy="paceVsUsual"
                 limit={5}
                 bind:activeSong={paceIncreaseSong}
                 color={colors.primary}
@@ -119,11 +119,11 @@
         <div class="diagram-container">
             <DiagramHeader
                 title="Songs, die mich am meisten gebremst haben"
-                description="Pace in den letzten 10 Sekunden eines Songs gegenüber den ersten 10, jeweils verglichen mit meiner üblichen Pace an derselben Stelle. Ohne den ersten und letzten Song eines Laufs und ohne selten gelaufene Strecken."
+                description="Meine Pace während eines Songs, verglichen mit meiner üblichen Pace an denselben Stellen. Ohne den ersten und letzten Song eines Laufs und ohne selten gelaufene Strecken."
             />
             <SongsGrid
                 filter="paceDecrease"
-                sortBy="paceChange"
+                sortBy="paceVsUsual"
                 sortDirection="desc"
                 limit={5}
                 bind:activeSong={paceDecreaseSong}

@@ -73,13 +73,13 @@
 		{#if activeSong.summary.energy !== null}
 			<p class="pace-average">Energie: {formatEnergy(activeSong.summary.energy)}</p>
 		{/if}
-		{#if showPace && activeSong.paceChange}
-			{@const { delta, count } = activeSong.paceChange}
+		{#if showPace && activeSong.paceVsUsual}
+			{@const { delta, count } = activeSong.paceVsUsual}
 			<p
 				class="pace-average"
-				title="Pace in den letzten 10 Sekunden gegenüber den ersten 10, jeweils verglichen mit meiner üblichen Pace an derselben Stelle"
+				title="Meine Pace während des Songs, verglichen mit meiner üblichen Pace an denselben Stellen"
 			>
-				{delta > 0 ? 'Verlangsamung' : 'Beschleunigung'}:
+				{delta > 0 ? 'Langsamer als üblich' : 'Schneller als üblich'}:
 				<span class:pace-delta={delta < 0} class:pace-loss={delta > 0}>
 					{formatSignedPaceChange(delta)}
 				</span>

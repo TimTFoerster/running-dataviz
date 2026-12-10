@@ -7,8 +7,8 @@ declare module 'virtual:song-timelines' {
 			usualPace: number[] | null;
 			heartRate: number[];
 			cadence: number[];
-			/** Location-corrected pace change from a song's first to its last 10 s, in s/km (see vite/songTimelines.js). */
-			paceChange: { delta: number; count: number } | null;
+			/** Pace during the song minus my usual pace at the same spots, in s/km (see vite/songTimelines.js). */
+			paceVsUsual: { delta: number; count: number } | null;
 		}
 	>;
 	export default timelines;
