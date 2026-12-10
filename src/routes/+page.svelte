@@ -4,6 +4,7 @@
 	import RunMap from '#lib/components/RunMap.svelte';
 	import Legend from '#lib/components/Legend.svelte';
 	import MetricLegend from '#lib/components/MetricLegend.svelte';
+	import SongTileLegend from '#lib/components/SongTileLegend.svelte';
 	import OppositeDiagram, { SONG_POSITION_LEGEND } from '#lib/components/OppositeDiagram.svelte';
 	import RunsGrid from '#lib/components/RunsGrid.svelte';
     import SongsGrid from '#lib/components/SongsGrid.svelte';
@@ -99,6 +100,9 @@
     </StorySection>
 
     <StorySection title="Meine 5 schnellsten Songs" subtitle="Sortiert nach Pace">
+        {#snippet aside()}
+            <SongTileLegend color={colors.primary} tileColor={colors.secondary} metrics={["pace"]} />
+        {/snippet}
         <SongsGrid
             filter="played"
             sortBy="pace"
@@ -133,6 +137,9 @@
         title="Songs, die mich am meisten beschleunigt haben"
         description="Meine Pace während eines Songs, verglichen mit meiner üblichen Pace an denselben Stellen. Ohne den ersten und letzten Song eines Laufs und ohne selten gelaufene Strecken."
     >
+        {#snippet aside()}
+            <SongTileLegend color={colors.primary} tileColor={colors.secondary} metrics={["pace"]} />
+        {/snippet}
         <SongsGrid
             filter="paceIncrease"
             sortBy="paceVsUsual"
@@ -148,6 +155,9 @@
         title="Songs, die mich am meisten gebremst haben"
         description="Meine Pace während eines Songs, verglichen mit meiner üblichen Pace an denselben Stellen. Ohne den ersten und letzten Song eines Laufs und ohne selten gelaufene Strecken."
     >
+        {#snippet aside()}
+            <SongTileLegend color={colors.primary} tileColor={colors.secondary} metrics={["pace"]} />
+        {/snippet}
         <SongsGrid
             filter="paceDecrease"
             sortBy="paceVsUsual"
@@ -164,6 +174,9 @@
         title="Songs, die zu meiner Kadenz passen (change me)"
         description="Wie nah meine Schrittfrequenz (durchgezogen) am Takt des Songs (gestrichelt) lag, über den ganzen Song gemittelt. Halbes und doppeltes Tempo zählen auch: 170 Schritte zu 85 BPM sind ebenfalls im Takt."
     >
+        {#snippet aside()}
+            <SongTileLegend color={colors.primary} tileColor={colors.secondary} metrics={["cadence", "bpm"]} />
+        {/snippet}
         <SongsGrid
             filter="cadenceVsBpm"
             sortBy="cadenceVsBpm"
