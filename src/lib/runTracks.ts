@@ -1,9 +1,29 @@
 import { extent } from 'd3';
+import olympiaparkMapUrl from '#lib/assets/maps/olympiapark.svg';
+import olympiaparkMapInfo from '#lib/assets/maps/olympiapark.json';
 
 export interface RunTrack {
 	id: string;
 	svg: string;
 }
+
+/** A rectangle in track units (the coordinate system of the route SVGs): x, y, width, height. */
+export type ViewBox = [number, number, number, number];
+
+/** A background map drawn in track units, so it lines up with the routes at any size or crop. */
+export interface TrackMap {
+	url: string;
+	/** Area the map image covers, in track units. */
+	extent: ViewBox;
+}
+
+/**
+ * What the Olympiapark header shows, in track units: `'fit'` frames all routes, a ViewBox
+ * crops to exactly that area. Routes and map both use it, so they always stay aligned.
+ * The map covers -200 to 1200 on both axes (see scripts/build_map.py); the routes lie
+ * roughly within 40 to 960.
+ */
+const OLYMPIAPARK_VIEW: ViewBox | 'fit' = 'fit';
 
 /** All [x, y] points of an SVG route: the ends of its lines and the vertices of its polylines. */
 function routePoints(svg: string): [number, number][] {
@@ -36,7 +56,7 @@ function routePoints(svg: string): [number, number][] {
 }
 
 /** A viewBox fitting all routes, so they share one scale and line up when overlaid. */
-function getContentViewBox(svgs: string[]): string {
+function getContentViewBox(svgs: string[]): ViewBox {
 	const points = svgs.flatMap(routePoints);
 	const [minX, maxX] = extent(points, ([x]) => x);
 	const [minY, maxY] = extent(points, ([, y]) => y);
@@ -45,8 +65,11 @@ function getContentViewBox(svgs: string[]): string {
 	}
 
 	const padding = 8;
-	return `${minX - padding} ${minY - padding} ${maxX - minX + padding * 2} ${maxY - minY + padding * 2}`;
+	return [minX - padding, minY - padding, maxX - minX + padding * 2, maxY - minY + padding * 2];
 }
+
+const setViewBox = (svg: string, viewBox: ViewBox) =>
+	svg.replace(/viewBox=["'][^"']+["']/, `viewBox="${viewBox.join(' ')}"`);
 
 const svgModules = import.meta.glob<string>('#lib/assets/runs/olypark/*.svg', {
 	eager: true,
@@ -57,12 +80,21 @@ const svgModules = import.meta.glob<string>('#lib/assets/runs/olypark/*.svg', {
 const olympiaparkSvgEntries = Object.entries(svgModules).sort(([pathA], [pathB]) =>
 	pathA.localeCompare(pathB)
 );
-const olympiaparkViewBox = getContentViewBox(olympiaparkSvgEntries.map(([, svg]) => svg));
+const olympiaparkViewBox =
+	OLYMPIAPARK_VIEW === 'fit'
+		? getContentViewBox(olympiaparkSvgEntries.map(([, svg]) => svg))
+		: OLYMPIAPARK_VIEW;
 
 export const runTracks: RunTrack[] = olympiaparkSvgEntries.map(([path, svg]) => ({
 	id: path.split('/').pop()?.replace('.svg', '') ?? '',
-	svg: svg.replace(/viewBox=["'][^"']+["']/, `viewBox="${olympiaparkViewBox}"`)
+	svg: setViewBox(svg, olympiaparkViewBox)
 }));
+
+/** The Olympiapark map behind the routes (made by scripts/build_map.py). */
+export const olympiaparkMap: TrackMap = {
+	url: olympiaparkMapUrl,
+	extent: olympiaparkMapInfo.viewBox as ViewBox
+};
 
 const halfMarathonSvgModules = import.meta.glob<string>(
 	'#lib/assets/runs/halbmarathon_laps/*.svg',
@@ -81,7 +113,7 @@ const halfMarathonViewBox = getContentViewBox(halfMarathonSvgEntries.map(([, svg
 export const halfMarathonTracks: RunTrack[] = halfMarathonSvgEntries.map(([path, rawSvg]) => ({
 	id: path.split('/').pop()?.replace('.svg', '') ?? '',
 	svg: rawSvg
-		.replace(/viewBox=["'][^"']+["']/, `viewBox="${halfMarathonViewBox}"`)
+		.replace(/viewBox=["'][^"']+["']/, `viewBox="${halfMarathonViewBox.join(' ')}"`)
 		.replace('<svg ', '<svg class="route-svg" ')
 		.replaceAll('stroke="#111827"', 'stroke="currentColor"')
 }));

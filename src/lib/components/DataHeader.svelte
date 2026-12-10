@@ -1,14 +1,13 @@
 <script lang="ts">
-	interface RunTrack {
-		id: string;
-		svg: string;
-	}
+	import type { RunTrack, TrackMap } from '#lib/runTracks.ts';
 
 	interface Props {
 		title: string;
 		subtitles: string[];
 		color: string;
 		tracks?: RunTrack[];
+		/** Map drawn behind the tracks, in the same coordinate system (track units). */
+		map?: TrackMap;
 		activeRunId?: string | null;
 		trackOpacity?: number;
 		hasImage?: boolean;
@@ -19,21 +18,22 @@
 		subtitles,
 		color,
 		tracks = [],
+		map,
 		activeRunId = null,
 		trackOpacity = 0.14,
 		hasImage = false
 	}: Props = $props();
 
-	const mapAspectRatio = $derived.by(() => {
-		const viewBox = tracks[0]?.svg.match(/viewBox=["']([^"']+)["']/)?.[1];
-		if (!viewBox) return 1;
-
-		const [, , width, height] = viewBox
-			.trim()
-			.split(/[\s,]+/)
-			.map(Number);
-		return width > 0 && height > 0 ? width / height : 1;
+	/** The tracks' shared viewBox: the area shown. The map is placed in it too, so both align. */
+	const viewBox = $derived.by(() => {
+		const value = tracks[0]?.svg.match(/viewBox=["']([^"']+)["']/)?.[1];
+		const numbers = value?.trim().split(/[\s,]+/).map(Number);
+		return numbers?.length === 4 && numbers.every(Number.isFinite) ? numbers : null;
 	});
+
+	const mapAspectRatio = $derived(
+		viewBox && viewBox[2] > 0 && viewBox[3] > 0 ? viewBox[2] / viewBox[3] : 1
+	);
 </script>
 
 <div
@@ -54,6 +54,19 @@
             role="img"
             aria-label="Karte aller Läufe. Häufig gelaufene Strecken sind heller."
         >
+            {#if map && viewBox}
+                <svg class="map-base" viewBox={viewBox.join(' ')} aria-hidden="true">
+                    <image
+                        href={map.url}
+                        x={map.extent[0]}
+                        y={map.extent[1]}
+                        width={map.extent[2]}
+                        height={map.extent[3]}
+                        preserveAspectRatio="none"
+                    />
+                </svg>
+                <a class="map-credit" href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
+            {/if}
             <div class="map-routes" aria-hidden="true">
                 {#each tracks as track (track.id)}
                     <div class="route-layer">
@@ -98,9 +111,28 @@
 		aspect-ratio: var(--map-aspect-ratio, 1);
 	}
 
+	.map-base,
 	.map-routes {
 		position: absolute;
 		inset: 0;
+	}
+
+	.map-base {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+
+	/* OpenStreetMap's licence asks for this credit wherever its map data is shown. */
+	.map-credit {
+		position: absolute;
+		right: 0.25rem;
+		bottom: 0.25rem;
+		z-index: 2;
+		font-size: 0.6rem;
+		color: var(--dark);
+		opacity: 0.6;
+		text-decoration: none;
 	}
 
 	.route-layer {

@@ -10,7 +10,7 @@
 	import SongsList from '#lib/components/SongsList.svelte';
 	import SongDetails from '#lib/components/SongDetails.svelte';
 	import { COLOR_VARS, PAGE_COLORS } from '#lib/constants.js';
-	import { runTracks } from '#lib/runTracks.ts';
+	import { olympiaparkMap, runTracks } from '#lib/runTracks.ts';
 	import { runCount, totalDistanceKm, type RunItem } from '#lib/runs.ts';
 	import { songsByEnergy, songsById, type GenreCount, type SongItem } from '#lib/songs.ts';
 
@@ -55,6 +55,7 @@
         {subtitles}
         color={colors.primary}
         tracks={runTracks}
+        map={olympiaparkMap}
         hasImage={true}
     />
 
@@ -137,7 +138,7 @@
         </div>
         <div class="diagram-container">
             <DiagramHeader
-                title="Songs, bei denen ich im Takt gelaufen bin"
+                title="Songs, die zu meiner Kadenz passen (change me)"
                 description="Wie nah meine Schrittfrequenz (durchgezogen) am Takt des Songs (gestrichelt) lag, über den ganzen Song gemittelt. Halbes und doppeltes Tempo zählen auch: 170 Schritte zu 85 BPM sind ebenfalls im Takt."
             />
             <SongsGrid
