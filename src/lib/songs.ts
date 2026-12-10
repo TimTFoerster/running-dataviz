@@ -58,6 +58,11 @@ export interface SongItem {
 	 * in s/km (negative = faster than usual), averaged over completed plays that were neither first nor last song of a run.
 	 */
 	paceVsUsual: { delta: number; count: number } | null;
+	/**
+	 * How closely my cadence followed the song's BPM: average distance between the two over
+	 * the song, in steps per minute (0 = every step on the beat); null without BPM or timeline.
+	 */
+	cadenceVsBpm: number | null;
 }
 
 interface Play extends SongPlay {
@@ -113,6 +118,8 @@ function toSongItem(id: string, plays: Play[]): SongItem {
 	);
 	const comparedPace = average(comparedPlays, (play) => play.run_avg_pace_min_km);
 	const previousPace = average(comparedPlays, (play) => play.previousSongPace);
+	const bpm = average(plays, (play) => play.bpm);
+	const cadenceTimeline = songTimelines[id]?.cadence;
 
 	return {
 		id,
@@ -130,7 +137,7 @@ function toSongItem(id: string, plays: Play[]): SongItem {
 			distance: (average(plays, (play) => play.run_distance_m) ?? 0) / 1000,
 			heartRate: average(plays, (play) => play.run_avg_heart_rate) ?? 0,
 			cadence: average(plays, (play) => play.run_avg_cadence_spm) ?? 0,
-			bpm: average(plays, (play) => play.bpm),
+			bpm,
 			energy: average(plays, (play) => play.energy)
 		},
 		comparison: {
@@ -150,7 +157,11 @@ function toSongItem(id: string, plays: Play[]): SongItem {
 					cadence: songTimelines[id].cadence
 				}
 			: null,
-		paceVsUsual: songTimelines[id]?.paceVsUsual ?? null
+		paceVsUsual: songTimelines[id]?.paceVsUsual ?? null,
+		cadenceVsBpm:
+			bpm !== null && cadenceTimeline
+				? (mean(cadenceTimeline, (cadence) => Math.abs(cadence - bpm)) ?? null)
+				: null
 	};
 }
 
@@ -192,7 +203,9 @@ export const SONG_FILTERS = {
 	/** Songs during which I ran faster than usual at the same spots. */
 	paceIncrease: ({ paceVsUsual }: SongItem) => paceVsUsual !== null && paceVsUsual.delta < 0,
 	/** Songs during which I ran slower than usual at the same spots. */
-	paceDecrease: ({ paceVsUsual }: SongItem) => paceVsUsual !== null && paceVsUsual.delta > 0
+	paceDecrease: ({ paceVsUsual }: SongItem) => paceVsUsual !== null && paceVsUsual.delta > 0,
+	/** Songs with a BPM to compare my cadence with. */
+	cadenceVsBpm: ({ playCount, cadenceVsBpm }: SongItem) => playCount > 0 && cadenceVsBpm !== null
 } satisfies Record<string, (song: SongItem) => boolean>;
 
 export type SongFilter = keyof typeof SONG_FILTERS;

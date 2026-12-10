@@ -29,6 +29,7 @@
 	let gridSong = $state<SongItem>();
 	let paceIncreaseSong = $state<SongItem>();
 	let paceDecreaseSong = $state<SongItem>();
+	let cadenceSong = $state<SongItem>();
 	let playsGenre = $state<GenreCount>();
 	let paceGenre = $state<GenreCount>();
 	let usualPaceGenre = $state<GenreCount>();
@@ -40,7 +41,7 @@
 	const showAllSongs = $derived(allSongsHovered || (allSongsSelected && !activeGenre));
 	const activeSong = $derived(
 		songById(diagramHoveredId) ??
-			(showAllSongs || activeGenre ? undefined : (songById(diagramSelectedId) ?? gridSong ?? paceIncreaseSong ?? paceDecreaseSong))
+			(showAllSongs || activeGenre ? undefined : (songById(diagramSelectedId) ?? gridSong ?? paceIncreaseSong ?? paceDecreaseSong ?? cadenceSong))
 	);
 </script>
 
@@ -132,6 +133,21 @@
                 color={colors.primary}
                 tileColor={colors.secondary}
                 metrics={["pace"]}
+            />
+        </div>
+        <div class="diagram-container">
+            <DiagramHeader
+                title="Songs, bei denen ich im Takt gelaufen bin"
+                description="Wie nah meine Schrittfrequenz (durchgezogen) am Tempo des Songs (BPM, gestrichelt) lag, über den ganzen Song gemittelt."
+            />
+            <SongsGrid
+                filter="cadenceVsBpm"
+                sortBy="cadenceVsBpm"
+                limit={5}
+                bind:activeSong={cadenceSong}
+                color={colors.primary}
+                tileColor={colors.secondary}
+                metrics={["cadence", "bpm"]}
             />
         </div>
         <div class="diagram-container">

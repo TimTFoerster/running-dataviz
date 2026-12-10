@@ -10,7 +10,8 @@
 		type SortDirection
 	} from '#lib/metrics.ts';
 
-	type SortKey = 'label' | 'playCount' | 'paceDelta' | 'paceVsUsual' | SongMetricKey;
+	type SortKey =
+		'label' | 'playCount' | 'paceDelta' | 'paceVsUsual' | 'cadenceVsBpm' | SongMetricKey;
 	type TimelineMetricKey = Exclude<SongMetricKey, 'bpm'>;
 	const TIMELINE_METRIC_KEYS: TimelineMetricKey[] = ['pace', 'heartRate', 'cadence'];
 
@@ -53,6 +54,7 @@
 		if (key === 'playCount') return song.playCount;
 		if (key === 'paceDelta') return song.comparison.paceDelta;
 		if (key === 'paceVsUsual') return song.paceVsUsual?.delta ?? null;
+		if (key === 'cadenceVsBpm') return song.cadenceVsBpm;
 		return song.summary[key];
 	}
 
