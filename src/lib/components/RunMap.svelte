@@ -8,7 +8,24 @@
 </script>
 
 <script lang="ts">
+	import { cubicOut } from 'svelte/easing';
+	import { fade } from 'svelte/transition';
+	import { prefersReducedMotion } from 'svelte/motion';
+	import { METERS_PER_TRACK_UNIT } from '#lib/runTracks.ts';
 	import type { RunTrack, TrackMap, ViewBox } from '#lib/runTracks.ts';
+
+	/**
+	 * A label grows out of the spot it points to: revealed from the right (the line's end)
+	 * towards the label on the left, and hidden the same way back.
+	 */
+	function growFromSpot(_node: Element, { duration = 300 }: { duration?: number } = {}) {
+		return {
+			duration: prefersReducedMotion.current ? 0 : duration,
+			easing: cubicOut,
+			css: (t: number) =>
+				`clip-path: inset(0 0 0 ${(1 - t) * 100}%); opacity: ${Math.min(1, t * 2)};`
+		};
+	}
 
 	let {
 		tracks = [],
@@ -20,6 +37,7 @@
 		trackOpacity = 0.14,
 		trackBlend = 'screen',
 		trackStrokeWidth,
+		drawSpeed = 4,
 		annotationColor = 'var(--orange)',
 		ariaLabel = 'Karte aller Läufe. Häufig gelaufene Strecken sind heller.'
 	}: {
@@ -42,6 +60,11 @@
 		 * the map; leave out to keep the routes' own width.
 		 */
 		trackStrokeWidth?: number;
+		/**
+		 * How fast a highlighted run is drawn, in km of route per second: longer runs take
+		 * longer. 4 draws a 5 km run in 1.25 s and a 13 km run in about 3.3 s.
+		 */
+		drawSpeed?: number;
 		annotationColor?: string;
 		ariaLabel?: string;
 	} = $props();
@@ -60,6 +83,47 @@
 	const aspectRatio = $derived(viewBox && viewBox[3] > 0 ? viewBox[2] / viewBox[3] : 1);
 
 	/** Routes with the shown area as their viewBox. */
+	/**
+	 * A route's segments (`<line>`s, in running order) joined into one path, so it can be
+	 * drawn progressively. A gap between segments starts a new subpath.
+	 */
+	/** The route as one SVG path, plus its length in track units. */
+	function routePath(svg: string) {
+		let d = '';
+		let length = 0;
+		let last: [number, number] | null = null;
+		for (const [, attributes] of svg.matchAll(/<line\b([^>]*)\/?>/g)) {
+			const coordinate = (name: string) =>
+				Number(attributes.match(new RegExp(`\\b${name}=["']([^"']+)["']`))?.[1]);
+			const [x1, y1, x2, y2] = ['x1', 'y1', 'x2', 'y2'].map(coordinate);
+			if (![x1, y1, x2, y2].every(Number.isFinite)) continue;
+			if (!last || last[0] !== x1 || last[1] !== y1) d += `M${x1},${y1}`;
+			d += `L${x2},${y2}`;
+			length += Math.hypot(x2 - x1, y2 - y1);
+			last = [x2, y2];
+		}
+		return d ? { d, length } : null;
+	}
+
+	/**
+	 * The highlighted run as a one-item list: a keyed each block keeps each run's own path
+	 * while it fades out, even after another run (or none) is highlighted.
+	 */
+	const activeLayers = $derived.by(() => {
+		const track = activeRunId ? tracks.find(({ id }) => id === activeRunId) : undefined;
+		const route = track ? routePath(track.svg) : null;
+		if (!track || !route || !viewBox) return [];
+		const km = (route.length * METERS_PER_TRACK_UNIT) / 1000;
+		return [
+			{
+				id: track.id,
+				d: route.d,
+				viewBox: viewBox.join(' '),
+				duration: Math.round((km / drawSpeed) * 1000)
+			}
+		];
+	});
+
 	const shownTracks = $derived(
 		view
 			? tracks.map((track) => ({
@@ -121,20 +185,30 @@
 				{@html track.svg}
 			</div>
 		{/each}
-		{#if activeRunId}
-			{#each shownTracks.filter((track) => track.id === activeRunId) as track (track.id)}
-				<div class="route-layer highlighted">
-					{@html track.svg}
-				</div>
-			{/each}
-		{/if}
+		{#each activeLayers as layer (layer.id)}
+			<!-- Drawn from start to finish, as if someone ran it now; fades out when left. -->
+			<svg
+				class="route-layer highlighted drawn-route"
+				viewBox={layer.viewBox}
+				style:--draw-duration="{layer.duration}ms"
+				out:fade={{ duration: 250 }}
+			>
+				<path d={layer.d} pathLength="1" stroke-width={trackStrokeWidth ?? 8} />
+			</svg>
+		{/each}
 	</div>
 
 	{#if placedAnnotations.length > 0}
 		<div class="annotations" aria-hidden="true">
 			{#each placedAnnotations as annotation (annotation.label)}
 				<!-- Label at the left edge, its line runs to the spot. -->
-				<div class="annotation" style:top="{annotation.top}%" style:width="{annotation.left}%">
+				<div
+					class="annotation"
+					style:top="{annotation.top}%"
+					style:width="{annotation.left}%"
+					in:growFromSpot
+					out:growFromSpot={{ duration: 200 }}
+				>
 					<span class="annotation-label">{annotation.label}</span>
 					<span class="annotation-line"></span>
 				</div>
@@ -207,8 +281,34 @@
 		mix-blend-mode: normal;
 	}
 
-	.route-layer.highlighted :global(.route-svg) {
-		color: var(--blue);
+	.drawn-route {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+
+	.drawn-route path {
+		fill: none;
+		stroke: var(--blue);
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		/* pathLength="1": the whole route is one dash, pulled in from start to finish. */
+		stroke-dasharray: 1;
+		stroke-dashoffset: 1;
+		animation: draw-route var(--draw-duration) linear forwards;
+	}
+
+	@keyframes draw-route {
+		to {
+			stroke-dashoffset: 0;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.drawn-route path {
+			animation: none;
+			stroke-dashoffset: 0;
+		}
 	}
 
 	/* Labels stay on top of everything else, including a highlighted run. */

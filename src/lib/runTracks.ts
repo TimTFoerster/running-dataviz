@@ -7,6 +7,12 @@ export interface RunTrack {
 	svg: string;
 }
 
+/**
+ * Real-world meters per track unit. The route SVGs come from fit_to_svg.py: a 1.2 km radius
+ * (2.4 km across) fitted into 1000 units minus 40 units padding on each side.
+ */
+export const METERS_PER_TRACK_UNIT = 2400 / (1000 - 2 * 40);
+
 /** A rectangle in track units (the coordinate system of the route SVGs): x, y, width, height. */
 export type ViewBox = [number, number, number, number];
 
