@@ -12,7 +12,7 @@
 	import SongsList from '#lib/components/SongsList.svelte';
 	import SongDetails from '#lib/components/SongDetails.svelte';
 	import { COLOR_VARS, PAGE_COLORS } from '#lib/constants.js';
-	import { getMetricColors } from '#lib/metrics.ts';
+	import { getMetricColors, type MetricKey, type SortDirection } from '#lib/metrics.ts';
 	import { songsByEnergy, songsById, type GenreCount, type SongItem } from '#lib/songs.ts';
 
 	const colors = PAGE_COLORS.wirkung;
@@ -30,25 +30,63 @@
 	let heartRateSong = $state<SongItem>();
 	let gridSong = $state<SongItem>();
 
-	/** What the tiles in "Alle Songs im Vergleich" show: pace vs. usual, or heart rate or cadence vs. the beat. */
-	let tileMetric = $state<'pace' | 'heartRate' | 'cadence'>('pace');
-	const tileMetrics = $derived<SongMetricKey[]>(
-		tileMetric === 'pace' ? ['pace'] : [tileMetric, 'bpm']
+	/**
+	 * What the tiles in "Alle Songs im Vergleich" show: pace vs. usual, heart rate or cadence
+	 * vs. the beat, or all of them (lines only on hover then).
+	 */
+	let tileMetric = $state<'pace' | 'heartRate' | 'cadence' | 'all'>('pace');
+	/** The option hovered in the selection: the tiles preview it, without re-sorting. */
+	let hoveredOption = $state<MetricKey | 'all' | null>(null);
+	/** Order of the tiles with "Alle", chosen in its sort buttons: by plays, or by a metric. */
+	let allSortBy = $state<'playCount' | 'pace' | 'heartRate' | 'cadence' | 'bpm'>('playCount');
+	let allSortDirection = $state<SortDirection>('desc');
+	const TILE_METRICS: Record<typeof tileMetric, SongMetricKey[]> = {
+		pace: ['pace'],
+		heartRate: ['heartRate', 'bpm'],
+		cadence: ['cadence', 'bpm'],
+		all: ['pace', 'heartRate', 'cadence', 'bpm']
+	};
+	/**
+	 * What the tiles show: the hovered option as a preview, else the selected one. Clicking an
+	 * option selects it, which also filters and sorts the tiles (see TILE_ORDER).
+	 */
+	const shownOption = $derived(
+		hoveredOption === 'pace' ||
+			hoveredOption === 'heartRate' ||
+			hoveredOption === 'cadence' ||
+			hoveredOption === 'all'
+			? hoveredOption
+			: tileMetric
 	);
-	const tileBeatOf = $derived(tileMetric === 'heartRate' ? 'heartRate' : 'cadence');
+	const tileMetrics = $derived(TILE_METRICS[shownOption]);
+	const tileBeatOf = $derived(shownOption === 'heartRate' ? 'heartRate' : 'cadence');
+	/**
+	 * With all metrics, the BPM can't share the cadence color: it takes the one color the song
+	 * tiles don't use otherwise (distance's).
+	 */
+	const tileBpmColor = $derived(shownOption === 'all' ? metricColors.distance : undefined);
 	/**
 	 * Filter and order of the tiles per shown metric, closest first: most faster than usual,
 	 * or heart rate or cadence closest to the beat.
 	 */
 	const TILE_ORDER = {
-		pace: 'paceVsUsual',
-		heartRate: 'heartRateVsBpm',
-		cadence: 'cadenceVsBpm'
+		pace: { filter: 'paceVsUsual', sortBy: 'paceVsUsual', sortDirection: 'asc' },
+		heartRate: { filter: 'heartRateVsBpm', sortBy: 'heartRateVsBpm', sortDirection: 'asc' },
+		cadence: { filter: 'cadenceVsBpm', sortBy: 'cadenceVsBpm', sortDirection: 'asc' },
+		// All metrics have no single comparison: all played songs, in the order of the sort
+		// buttons shown then (most played first by default).
+		all: { filter: 'played', sortBy: 'playCount', sortDirection: 'desc' }
 	} as const;
+	/**
+	 * Over all songs, warm-up, walking and far-off beats stretch the heart rate and cadence
+	 * scales, so most lines look flat: ignore the outer 10 % on each side instead of 2 %.
+	 */
+	const EXPLORE_RANGE_TRIM = { heartRate: 0.1, cadence: 0.1 };
 	const TILE_SUBTITLES: Record<typeof tileMetric, string> = {
 		pace: 'Meine Pace während des Songs, verglichen mit meiner üblichen Pace an denselben Stellen.',
 		heartRate: 'Mein Puls während des Songs, verglichen mit der Song-BPM',
-		cadence: 'Mein Schrittfrequenz während des Songs, verglichen mit der Song-BPM'
+		cadence: 'Mein Schrittfrequenz während des Songs, verglichen mit der Song-BPM',
+		all: 'Pace, Puls und Schrittfrequenz während des Songs, dazu die Song-BPM gestrichelt. Fahre über einen Song oder über „Alle“, um die Linien zu sehen.'
 	};
 	let paceGenre = $state<GenreCount>();
 	/** Genre hovered in the genre ridgeline. */
@@ -110,8 +148,17 @@
 		/>
 	</StorySection>
 
-	<StorySection title="Genre-Rennen nach Pace" description="Bei welchem Genre bin ich im Schnitt am schnellsten gelaufen?">
-		<GenreRace color={COLOR_VARS.blue} metric="pace" top={5} showSubgenres={false} bind:activeGenre={paceGenre} />
+	<StorySection
+		title="Genre-Rennen nach Pace"
+		description="Bei welchem Genre bin ich im Schnitt am schnellsten gelaufen?"
+	>
+		<GenreRace
+			color={COLOR_VARS.blue}
+			metric="pace"
+			top={5}
+			showSubgenres={false}
+			bind:activeGenre={paceGenre}
+		/>
 	</StorySection>
 
 	<StorySection
@@ -147,7 +194,11 @@
 		description="Wie nah meine Schrittfrequenz (durchgezogen) am Takt des Songs (gestrichelt) lag, über den ganzen Song gemittelt. Halbes und doppeltes Tempo zählen auch: 170 Schritte zu 85 BPM sind ebenfalls im Takt."
 	>
 		{#snippet aside()}
-			<SongTileLegend color={colors.primary} tileColor={colors.secondary} metrics={['cadence', 'bpm']} />
+			<SongTileLegend
+				color={colors.primary}
+				tileColor={colors.secondary}
+				metrics={['cadence', 'bpm']}
+			/>
 		{/snippet}
 		<SongsGrid
 			filter="cadenceVsBpm"
@@ -197,23 +248,50 @@
 					tileColor={colors.secondary}
 					metrics={['pace', 'heartRate', 'cadence']}
 					selectTitle="Auf den Covern zeigen"
+					selectAll={{ label: 'Alle', icon: 'stacked_line_chart' }}
 					bind:selected={tileMetric}
+					bind:hovered={hoveredOption}
 				/>
+				{#if tileMetric === 'all'}
+					<MetricLegend
+						color={colors.primary}
+						tileColor={colors.secondary}
+						metrics={['pace', 'heartRate', 'cadence', 'bpm']}
+						defaultSort={{
+							key: 'playCount',
+							label: 'Wiedergaben',
+							icon: 'play_arrow',
+							direction: 'desc'
+						}}
+						colorOverrides={{ bpm: metricColors.distance }}
+						bind:sortBy={allSortBy}
+						bind:sortDirection={allSortDirection}
+					/>
+				{/if}
 				<SongTileLegend
 					color={colors.primary}
 					tileColor={colors.secondary}
 					metrics={tileMetrics}
 					beatOf={tileBeatOf}
+					showUsualPace={shownOption !== 'all'}
+					bpmColor={tileBpmColor}
 				/>
 			{/snippet}
 			<SongsGrid
-				filter={TILE_ORDER[tileMetric]}
-				sortBy={TILE_ORDER[tileMetric]}
+				filter={TILE_ORDER[tileMetric].filter}
+				sortBy={tileMetric === 'all' ? allSortBy : TILE_ORDER[tileMetric].sortBy}
+				sortDirection={tileMetric === 'all'
+					? allSortDirection
+					: TILE_ORDER[tileMetric].sortDirection}
 				bind:activeSong={gridSong}
 				color={colors.primary}
 				tileColor={colors.secondary}
 				metrics={tileMetrics}
 				beatOf={tileBeatOf}
+				rangeTrim={EXPLORE_RANGE_TRIM}
+				showUsualPace={shownOption !== 'all'}
+				bpmColor={tileBpmColor}
+				linesOnHover={tileMetric === 'all' && hoveredOption === null}
 			/>
 		</StorySection>
 	{/snippet}

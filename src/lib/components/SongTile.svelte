@@ -34,6 +34,9 @@
 		metricColors,
 		metricKeys = SONG_METRIC_KEYS,
 		beatOf = 'cadence',
+		showUsualPace = true,
+		bpmColor = undefined,
+		linesOnHover = false,
 		selected,
 		previewMetric = null,
 		onSelect,
@@ -48,6 +51,12 @@
 		metricKeys?: SongMetricKey[];
 		/** What the BPM line is compared with: its scale (via timelineRanges) and color. */
 		beatOf?: BeatMetric;
+		/** Draw my usual pace as a dashed line, with the gap to it (off: pace alone). */
+		showUsualPace?: boolean;
+		/** Color of the song's BPM instead of the one it's compared with (e.g. when all metrics show). */
+		bpmColor?: string;
+		/** Show the lines only on hover, focus or selection (else just the cover). */
+		linesOnHover?: boolean;
 	} = $props();
 
 	/** Unique per tile, for the clip paths of the pace gap. */
@@ -135,7 +144,10 @@
 					? stepTempo === null
 						? undefined
 						: [stepTempo, stepTempo]
-					: key === 'pace' && song.timeline?.usualPace && song.timeline.comparedPace
+					: key === 'pace' &&
+						  showUsualPace &&
+						  song.timeline?.usualPace &&
+						  song.timeline.comparedPace
 						? // Compared with my usual pace: drawn from the same plays as the comparison.
 							song.timeline.comparedPace
 						: song.timeline?.[key];
@@ -143,7 +155,7 @@
 			const y = range && metricScale(range, [LINE_BOTTOM, LINE_TOP], METRICS[key].inverted);
 			const path = series && y ? seriesPath(series, y) : null;
 			// Pace also gets my usual pace at the same spots, as a dashed reference line.
-			const usual = key === 'pace' ? song.timeline?.usualPace : null;
+			const usual = key === 'pace' && showUsualPace ? song.timeline?.usualPace : null;
 			const referencePath = usual && y ? seriesPath(usual, y) : null;
 			const gap = series && usual && y ? gapPaths(series, usual, y) : null;
 
@@ -154,7 +166,7 @@
 				value: values[key].display,
 				accessibleValue: values[key].accessible,
 				// The beat takes the color of what it's compared with.
-				color: key === 'bpm' ? metricColors[beatOf] : metricColors[key],
+				color: key === 'bpm' ? (bpmColor ?? metricColors[beatOf]) : metricColors[key],
 				dash: DASHED[key],
 				path,
 				referencePath,
@@ -184,6 +196,7 @@
 	class:selected
 	class:metric-focus={focusedMetric !== null}
 	class:metric-preview={previewMetric !== null}
+	class:lines-on-hover={linesOnHover}
 	aria-label={`${song.label} – ${song.artist}: Ø ${description}${selected ? ', ausgewählt' : ''}`}
 	aria-pressed={selected}
 	onclick={() => onSelect(song.id)}
@@ -294,6 +307,22 @@
 
 	.line {
 		transition: opacity 0.2s ease;
+	}
+
+	/* Lines only on hover: the plain cover otherwise, at full brightness. */
+	.lines,
+	.cover {
+		transition:
+			opacity 0.2s ease,
+			filter 0.2s ease;
+	}
+
+	.song-tile.lines-on-hover:not(:hover, :focus-visible, .selected, .metric-preview) .lines {
+		opacity: 0;
+	}
+
+	.song-tile.lines-on-hover:not(:hover, :focus-visible, .selected, .metric-preview) .cover {
+		filter: none;
 	}
 
 	.line path {

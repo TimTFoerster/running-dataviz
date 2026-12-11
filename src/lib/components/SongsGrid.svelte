@@ -15,6 +15,7 @@
 	import {
 		getMetricColors,
 		getRange,
+		type MetricKey,
 		sortAndLimit,
 		type AudioFeatureKey,
 		type MetricRange,
@@ -36,8 +37,6 @@
 	/** Share of extreme timeline values ignored when scaling the lines. */
 	const RANGE_TRIM = 0.02;
 
-
-
 	let {
 		moreLink,
 		filter = 'played',
@@ -53,7 +52,11 @@
 		metrics = SONG_METRIC_KEYS,
 		variant = 'timeline',
 		features = AUDIO_FEATURE_KEYS,
-		beatOf = 'cadence'
+		beatOf = 'cadence',
+		rangeTrim = {},
+		showUsualPace = true,
+		bpmColor = undefined,
+		linesOnHover = false
 	}: {
 		/** Which songs to show (see SONG_FILTERS); ignored when `songs` is given. */
 		filter?: SongFilter;
@@ -78,6 +81,18 @@
 		features?: AudioFeatureKey[];
 		/** What the song's BPM line is compared with: drawn on that metric's scale and in its color. */
 		beatOf?: BeatMetric;
+		/**
+		 * Share of extreme values ignored when scaling a metric's lines, instead of RANGE_TRIM
+		 * (e.g. `{ heartRate: 0.1 }`). Higher spreads the lines out; values beyond the edge are
+		 * drawn at the edge.
+		 */
+		rangeTrim?: Partial<Record<TimelineMetricKey, number>>;
+		/** Draw my usual pace on the tiles as a dashed line (see SongTile). */
+		showUsualPace?: boolean;
+		/** Color of the song's BPM instead of the one it's compared with (e.g. when all metrics show). */
+		bpmColor?: string;
+		/** Show a tile's lines only on hover (see SongTile). */
+		linesOnHover?: boolean;
 		/** Adds a last tile linking to this page ("Mehr anzeigen"). */
 		moreLink?: PageId;
 	} = $props();
@@ -122,7 +137,10 @@
 		const ranges = Object.fromEntries(
 			TIMELINE_METRIC_KEYS.map((key) => [
 				key,
-				getRange(key === beatOf ? [...valuesOf(key), ...beats] : valuesOf(key), RANGE_TRIM)
+				getRange(
+					key === beatOf ? [...valuesOf(key), ...beats] : valuesOf(key),
+					rangeTrim[key] ?? RANGE_TRIM
+				)
 			])
 		) as Record<TimelineMetricKey, MetricRange>;
 		return { ...ranges, bpm: ranges[beatOf] };
@@ -152,7 +170,17 @@
 		{#if variant === 'features'}
 			<SongFeaturesTile {song} {featureRanges} {metricColors} {features} {...tileProps} />
 		{:else}
-			<SongTile {song} {timelineRanges} {metricColors} metricKeys={metrics} {beatOf} {...tileProps} />
+			<SongTile
+				{song}
+				{timelineRanges}
+				{metricColors}
+				metricKeys={metrics}
+				{beatOf}
+				{showUsualPace}
+				{bpmColor}
+				{linesOnHover}
+				{...tileProps}
+			/>
 		{/if}
 	{/snippet}
 </TileGrid>

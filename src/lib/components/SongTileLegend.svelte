@@ -8,6 +8,8 @@
 		tileColor,
 		metrics = SONG_METRIC_KEYS,
 		beatOf = 'cadence',
+		showUsualPace = true,
+		bpmColor = undefined,
 		title = 'Legende'
 	}: {
 		/** The grid's page color and tile color, so the colors match its SongsGrid. */
@@ -17,6 +19,10 @@
 		metrics?: SongMetricKey[];
 		/** What the SongsGrid compares the BPM with; the beat line takes its color. */
 		beatOf?: BeatMetric;
+		/** Whether the grid draws my usual pace (see SongTile); else only the pace line is listed. */
+		showUsualPace?: boolean;
+		/** Color of the song's BPM instead of the one it's compared with (e.g. when all metrics show). */
+		bpmColor?: string;
 		/** Read by screen readers only. */
 		title?: string;
 	} = $props();
@@ -38,7 +44,10 @@
 
 	const items = $derived.by(() => {
 		const colors = getMetricColors([color, tileColor]);
-		return metrics.flatMap((key) => ITEMS[key](key === 'bpm' ? colors[beatOf] : colors[key]));
+		return metrics.flatMap((key) => {
+			const items = ITEMS[key](key === 'bpm' ? (bpmColor ?? colors[beatOf]) : colors[key]);
+			return key === 'pace' && !showUsualPace ? items.slice(0, 1) : items;
+		});
 	});
 </script>
 

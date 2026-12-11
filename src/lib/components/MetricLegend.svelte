@@ -24,7 +24,10 @@
 		sortBy = $bindable(),
 		sortDirection = $bindable(),
 		selectTitle,
-		selected = $bindable()
+		selected = $bindable(),
+		selectAll,
+		hovered = $bindable(null),
+		colorOverrides = {}
 	}: {
 		/** The grid's page color and tile color: the metric colors avoid both, as in the grid. */
 		color: string;
@@ -46,10 +49,16 @@
 		 * this heading. Bind `selected`. Ignored with `defaultSort`.
 		 */
 		selectTitle?: string;
-		selected?: MetricKey;
+		selected?: MetricKey | 'all';
+		/** Adds a last, neutral option choosing all metrics at once (`selected` = 'all'). */
+		selectAll?: { label: string; icon: string };
+		/** The option hovered or focused (a metric or 'all'), e.g. to preview the lines. */
+		hovered?: MetricKey | 'all' | null;
+		/** Colors to use instead of the metrics' own, e.g. a separate one for the song's BPM. */
+		colorOverrides?: Partial<Record<MetricKey, string>>;
 	} = $props();
 
-	const colors = $derived(getMetricColors([color, tileColor]));
+	const colors = $derived({ ...getMetricColors([color, tileColor]), ...colorOverrides });
 
 	/** Best first: lowest pace, highest everything else. */
 	const bestFirst = (key: MetricKey): SortDirection => (METRICS[key].inverted ? 'asc' : 'desc');
@@ -148,11 +157,33 @@
 						style:--metric-color={colors[key]}
 						aria-pressed={active}
 						onclick={() => (selected = key)}
+						onpointerenter={() => (hovered = key)}
+						onpointerleave={() => (hovered = null)}
+						onfocus={() => (hovered = key)}
+						onblur={() => (hovered = null)}
 					>
 						{@render metricContent(key)}
 					</button>
 				</li>
 			{/each}
+			{#if selectAll}
+				<li>
+					<button
+						type="button"
+						class="neutral"
+						class:active={selected === 'all'}
+						aria-pressed={selected === 'all'}
+						onclick={() => (selected = 'all')}
+						onpointerenter={() => (hovered = 'all')}
+						onpointerleave={() => (hovered = null)}
+						onfocus={() => (hovered = 'all')}
+						onblur={() => (hovered = null)}
+					>
+						<span class="material-symbols-outlined" aria-hidden="true">{selectAll.icon}</span>
+						<span>{selectAll.label}</span>
+					</button>
+				</li>
+			{/if}
 		</ul>
 	</div>
 {:else}
