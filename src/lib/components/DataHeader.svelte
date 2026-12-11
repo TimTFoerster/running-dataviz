@@ -9,6 +9,8 @@
 		children?: Snippet;
 		/** Shown at the bottom of the header, e.g. a MetricLegend for the tiles next to it. */
 		legend?: Snippet;
+		/** Key numbers under the subtitles, aligned to the header's right edge. */
+		stats?: Snippet;
 	}
 
 	let {
@@ -16,7 +18,8 @@
 		subtitles,
 		color,
 		children,
-		legend
+		legend,
+		stats
 	}: Props = $props();
 </script>
 
@@ -30,6 +33,9 @@
 			<span>{subtitle}</span>
         {/each}
 	</div>
+    {#if stats}
+        <div class="stats">{@render stats()}</div>
+    {/if}
     {#if children}
         <div class="map">{@render children()}</div>
     {/if}
@@ -57,6 +63,10 @@
 		flex-direction: column;
 		justify-content: space-between;
         gap: 1rem;
+	}
+
+	.stats {
+		align-self: end;
 	}
 
 	/* Right-aligned like the rest of the header. */

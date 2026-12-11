@@ -225,6 +225,8 @@ export const SONG_FILTERS = {
 		comparison.pace < MAX_AVERAGE_PACE_MIN_KM &&
 		comparison.paceDelta < 0 &&
 		comparison.paceDelta >= -MAX_REALISTIC_PACE_IMPROVEMENT_SEC_KM,
+	/** Songs I can compare with my usual pace at the same spots. */
+	paceVsUsual: ({ paceVsUsual }: SongItem) => paceVsUsual !== null,
 	/** Songs during which I ran faster than usual at the same spots. */
 	paceIncrease: ({ paceVsUsual }: SongItem) => paceVsUsual !== null && paceVsUsual.delta < 0,
 	/** Songs during which I ran slower than usual at the same spots. */

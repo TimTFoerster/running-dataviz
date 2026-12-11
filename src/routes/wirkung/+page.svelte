@@ -1,0 +1,170 @@
+<script lang="ts">
+	import ChapterPage from '#lib/components/ChapterPage.svelte';
+	import StorySection from '#lib/components/StorySection.svelte';
+	import Legend from '#lib/components/Legend.svelte';
+	import SongTileLegend from '#lib/components/SongTileLegend.svelte';
+	import OppositeDiagram, { SONG_POSITION_LEGEND } from '#lib/components/OppositeDiagram.svelte';
+	import SongsGrid from '#lib/components/SongsGrid.svelte';
+	import GenreRace from '#lib/components/GenreRace.svelte';
+	import FatigueRidgeline from '#lib/components/FatigueRidgeline.svelte';
+	import SongsList from '#lib/components/SongsList.svelte';
+	import SongDetails from '#lib/components/SongDetails.svelte';
+	import { COLOR_VARS, PAGE_COLORS } from '#lib/constants.js';
+	import { getMetricColors } from '#lib/metrics.ts';
+	import { songsByEnergy, songsById, type GenreCount, type SongItem } from '#lib/songs.ts';
+
+	const colors = PAGE_COLORS.wirkung;
+	const metricColors = getMetricColors([colors.primary, colors.secondary]);
+
+	let diagramHoveredId = $state<string | null>(null);
+	let diagramSelectedId = $state<string | null>(null);
+	let allSongsHovered = $state(false);
+	let allSongsSelected = $state(false);
+	let playedSongCount = $state(0);
+	let paceIncreaseSong = $state<SongItem>();
+	let paceDecreaseSong = $state<SongItem>();
+	let cadenceSong = $state<SongItem>();
+	let gridSong = $state<SongItem>();
+	let paceGenre = $state<GenreCount>();
+	/** Genre hovered in the genre ridgeline. */
+	let ridgelineGenre = $state<GenreCount>();
+	const activeGenre = $derived(ridgelineGenre ?? paceGenre);
+	const genreSongMetric = $derived(ridgelineGenre ? 'plays' : 'pace');
+	// Side panel, first match wins: a hovered dot, the hovered diagram (all songs), a genre,
+	// the selected diagram (all songs), a selected song. Only one item is selected at a time.
+	const songById = (id: string | null) => (id ? songsById.get(id) : undefined);
+	const showAllSongs = $derived(allSongsHovered || (allSongsSelected && !activeGenre));
+	const activeSong = $derived(
+		songById(diagramHoveredId) ??
+			(showAllSongs || activeGenre
+				? undefined
+				: (songById(diagramSelectedId) ??
+					paceIncreaseSong ??
+					paceDecreaseSong ??
+					cadenceSong ??
+					gridSong))
+	);
+
+	const paceComparison =
+		'Meine Pace während eines Songs, verglichen mit meiner üblichen Pace an denselben Stellen. Ohne den ersten und letzten Song eines Laufs und ohne selten gelaufene Strecken.';
+</script>
+
+<ChapterPage
+	page="wirkung"
+	lead="Treibt mich Musik an, oder laufe ich einfach mein Tempo? Ich vergleiche meine Pace während eines Songs mit meiner üblichen Pace an denselben Stellen, damit Hügel und Kurven nicht mitzählen."
+>
+	<StorySection title="Songs, die mich am meisten beschleunigt haben" description={paceComparison}>
+		{#snippet aside()}
+			<SongTileLegend color={colors.primary} tileColor={colors.secondary} metrics={['pace']} />
+		{/snippet}
+		<SongsGrid
+			filter="paceIncrease"
+			sortBy="paceVsUsual"
+			limit={5}
+			bind:activeSong={paceIncreaseSong}
+			color={colors.primary}
+			tileColor={colors.secondary}
+			metrics={['pace']}
+		/>
+	</StorySection>
+
+	<StorySection title="Songs, die mich am meisten gebremst haben" description={paceComparison}>
+		{#snippet aside()}
+			<SongTileLegend color={colors.primary} tileColor={colors.secondary} metrics={['pace']} />
+		{/snippet}
+		<SongsGrid
+			filter="paceDecrease"
+			sortBy="paceVsUsual"
+			sortDirection="desc"
+			limit={5}
+			bind:activeSong={paceDecreaseSong}
+			color={colors.primary}
+			tileColor={colors.secondary}
+			metrics={['pace']}
+		/>
+	</StorySection>
+
+	<StorySection title="Genre-Rennen nach Pace" description="Bei welchem Genre bin ich im Schnitt am schnellsten gelaufen?">
+		<GenreRace color={COLOR_VARS.blue} metric="pace" top={5} showSubgenres={false} bind:activeGenre={paceGenre} />
+	</StorySection>
+
+	<StorySection
+		title="Puls, Kadenz und Pace je Genre"
+		subtitle="Verteilung während der Songs eines Genres"
+		description="Wie verteilen sich meine Werte, je nachdem welches Genre gerade lief? Die gestrichelte Linie zeigt den Median aller Messpunkte. Fahre über ein Genre, um seine Songs zu sehen."
+	>
+		<FatigueRidgeline groupBy="genre" {metricColors} bind:hoveredGenre={ridgelineGenre} />
+	</StorySection>
+
+	<StorySection
+		title="Song-Energie vs. Pace"
+		subtitle="{playedSongCount} Songs"
+		description="Spotify bewertet Songs nach 'Energie'. Jeder Punkt steht für einen im Training gehörten Song."
+	>
+		{#snippet aside()}
+			<Legend title="Gehört als:" legendItems={SONG_POSITION_LEGEND} layout="column" />
+		{/snippet}
+		<OppositeDiagram
+			id="song-energy"
+			showHeader={false}
+			bind:songCount={playedSongCount}
+			bind:hoveredId={diagramHoveredId}
+			bind:selectedId={diagramSelectedId}
+			bind:allSongsHovered
+			bind:allSongsSelected
+		/>
+	</StorySection>
+
+	<StorySection
+		title="Songs, die zu meiner Kadenz passen"
+		description="Wie nah meine Schrittfrequenz (durchgezogen) am Takt des Songs (gestrichelt) lag, über den ganzen Song gemittelt. Halbes und doppeltes Tempo zählen auch: 170 Schritte zu 85 BPM sind ebenfalls im Takt."
+	>
+		{#snippet aside()}
+			<SongTileLegend color={colors.primary} tileColor={colors.secondary} metrics={['cadence', 'bpm']} />
+		{/snippet}
+		<SongsGrid
+			filter="cadenceVsBpm"
+			sortBy="cadenceVsBpm"
+			limit={5}
+			bind:activeSong={cadenceSong}
+			color={colors.primary}
+			tileColor={colors.secondary}
+			metrics={['cadence', 'bpm']}
+		/>
+	</StorySection>
+
+	{#snippet explore()}
+		<StorySection
+			title="Alle Songs im Vergleich"
+			subtitle="Sortiert nach Pace ggü. üblich, schnellste zuerst"
+			description={paceComparison}
+		>
+			{#snippet aside()}
+				<SongTileLegend color={colors.primary} tileColor={colors.secondary} metrics={['pace']} />
+			{/snippet}
+			<SongsGrid
+				filter="paceVsUsual"
+				sortBy="paceVsUsual"
+				bind:activeSong={gridSong}
+				color={colors.primary}
+				tileColor={colors.secondary}
+				metrics={['pace']}
+			/>
+		</StorySection>
+	{/snippet}
+
+	{#snippet aside()}
+		{#if !activeSong && (activeGenre || showAllSongs)}
+			<SongsList
+				paceColor={metricColors.pace}
+				genre={activeGenre}
+				songs={showAllSongs ? songsByEnergy : null}
+				title="Alle Songs"
+				subtitle="Nach Energie sortiert"
+				songMetric={showAllSongs ? 'energy' : genreSongMetric}
+			/>
+		{:else}
+			<SongDetails {activeSong} ariaLabel="Details des Songs" />
+		{/if}
+	{/snippet}
+</ChapterPage>

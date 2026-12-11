@@ -24,33 +24,37 @@ export const PAGE_COLORS = {
 		primary: COLOR_VARS.violet,
 		secondary: COLOR_VARS.blue
 	},
-    olympiapark: {
+	training: {
 		primary: COLOR_VARS.blue,
 		secondary: COLOR_VARS.green
 	},
-	halbmarathon: {
+	soundtrack: {
 		primary: COLOR_VARS.darkGreen,
 		secondary: COLOR_VARS.orange
 	},
-	insights: {
+	wirkung: {
 		primary: COLOR_VARS.green,
-		secondary: COLOR_VARS.orange
-	},
-	musik: {
-		primary: COLOR_VARS.yellow,
 		secondary: COLOR_VARS.yellow
 	},
-	kontakt: {
+	halbmarathon: {
+		primary: COLOR_VARS.yellow,
+		secondary: COLOR_VARS.violet
+	},
+	projekt: {
 		primary: COLOR_VARS.orange,
-		secondary: COLOR_VARS.orange
+		secondary: COLOR_VARS.blue
 	}
 };
 
-/** The site's sub-pages, in navigation order: path segment and label. */
+/**
+ * The chapters, in reading and navigation order: path segment, short label for the
+ * navigation and the page's title.
+ * @type {{ id: Exclude<keyof typeof PAGE_COLORS, 'index'>; label: string; title: string }[]}
+ */
 export const PAGES = [
-	{ id: 'olympiapark', label: 'Training im Olympiapark' },
-	{ id: 'halbmarathon', label: 'Halbmarathon' },
-	{ id: 'insights', label: 'Erkenntnisse' },
-	{ id: 'musik', label: 'Musik' },
-	{ id: 'kontakt', label: 'Kontakt & Infos' }
+	{ id: 'training', label: 'Training', title: 'Mein Training' },
+	{ id: 'soundtrack', label: 'Soundtrack', title: 'Mein Soundtrack' },
+	{ id: 'wirkung', label: 'Wirkung', title: 'Macht Musik mich schneller?' },
+	{ id: 'halbmarathon', label: 'Halbmarathon', title: 'Der Halbmarathon' },
+	{ id: 'projekt', label: 'Projekt', title: 'Über das Projekt' }
 ];

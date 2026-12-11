@@ -3,6 +3,8 @@ import { runTracks, halfMarathonTracks } from '#lib/runTracks.ts';
 import { getRange } from '#lib/metrics.ts';
 
 export const HALF_MARATHON_RUN_ID = '456577483505';
+/** Official finishing time of the half marathon. */
+export const HALF_MARATHON_TIME = '1:56:20';
 
 export interface SongPlay {
 	track_id: string;
