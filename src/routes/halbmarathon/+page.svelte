@@ -1,5 +1,10 @@
 <script lang="ts">
-	import { formatPace, getMetricColors } from '#lib/metrics.ts';
+	import {
+		formatPace,
+		getMetricColors,
+		type RunMetricKey,
+		type SortDirection
+	} from '#lib/metrics.ts';
 	import Header from '#lib/components/Header.svelte';
 	import DataHeader from '#lib/components/DataHeader.svelte';
 	import DataList from '#lib/components/DataList.svelte';
@@ -28,6 +33,10 @@
 	const songCount = new Set(halfMarathon.songs.map((song) => song.track_id)).size;
 
 	let activeLap = $state<RunItem>();
+
+	/** Order of the laps, chosen in the legend: as run, or by a metric. */
+	let sortBy = $state<'date' | RunMetricKey>('date');
+	let sortDirection = $state<SortDirection>('asc');
 </script>
 
 <svelte:head>
@@ -60,11 +69,19 @@
 			ariaLabel="Strecke meines Halbmarathons im Englischen Garten, Runde für Runde."
 		/>
 		{#snippet legend()}
-			<MetricLegend color={colors.primary} tileColor={colors.secondary} />
+			<MetricLegend
+				color={colors.primary}
+				tileColor={colors.secondary}
+				defaultSort={{ key: 'date', label: 'Runde', icon: 'flag', direction: 'asc' }}
+				bind:sortBy
+				bind:sortDirection
+			/>
 		{/snippet}
 	</DataHeader>
 	<DataList color={colors.primary}>
 		<RunsGrid
+			{sortBy}
+			{sortDirection}
 			runs={halfMarathonLaps}
 			bind:activeRun={activeLap}
 			color={colors.primary}

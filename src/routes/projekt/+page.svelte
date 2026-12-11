@@ -12,7 +12,10 @@
 			<li>
 				Pace im Vergleich zu üblich: Ich vergleiche meine Pace während eines Songs mit meiner
 				Pace an denselben Stellen in anderen Läufen, damit Hügel, Kurven und Ampeln nicht
-				mitzählen. Der erste und letzte Song eines Laufs zählen dabei nicht.
+				mitzählen. Auch Aufwärmen und Auslaufen fallen so heraus, weil sie meist an denselben
+				Stellen stattfinden. Jeder Messpunkt zählt nach der Zeit, für die er steht: Die Uhr
+				zeichnet bei Tempowechseln öfter auf, ein einfacher Mittelwert über die Punkte würde
+				kurze Sprints überbewerten.
 			</li>
 			<li>
 				Takt: Halbes und doppeltes Tempo zählen als im Takt, 170 Schritte zu 85 BPM passen

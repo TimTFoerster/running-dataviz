@@ -14,6 +14,8 @@ export interface SongTimeline {
 	pace: number[];
 	/** My usual pace at the same spots (from other runs there); null if rarely run there. */
 	usualPace: number[] | null;
+	/** My pace over the plays compared with `usualPace` (see `SongItem.paceVsUsual`). */
+	comparedPace: number[] | null;
 	heartRate: number[];
 	cadence: number[];
 }
@@ -59,7 +61,8 @@ export interface SongItem {
 	timeline: SongTimeline | null;
 	/**
 	 * Pace during a song minus my usual pace at the same spots (so terrain cancels out),
-	 * in s/km (negative = faster than usual), averaged over completed plays that were neither first nor last song of a run.
+	 * in s/km (negative = faster than usual), averaged over completed plays, first and last songs of a run included:
+	 * warm-ups and cool-downs usually happen at the same spots, so the comparison factors them out.
 	 */
 	paceVsUsual: { delta: number; count: number } | null;
 	/**
@@ -177,6 +180,7 @@ function toSongItem(id: string, plays: Play[]): SongItem {
 			? {
 					pace: songTimelines[id].pace,
 					usualPace: songTimelines[id].usualPace,
+					comparedPace: songTimelines[id].comparedPace,
 					heartRate: songTimelines[id].heartRate,
 					cadence: songTimelines[id].cadence
 				}

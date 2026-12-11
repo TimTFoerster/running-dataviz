@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { group, interpolateNumber, mean, range, rollup } from 'd3';
-import { createLocationBaseline } from './locationBaseline.js';
+import { createLocationBaseline, pointDurations, weightedMean } from './locationBaseline.js';
 
 /**
  * Vite plugin providing `virtual:song-timelines`.
@@ -35,13 +35,27 @@ function fillGaps(values) {
 	});
 }
 
-/** Resample one play's timeline into SAMPLES buckets along song progress (mean per bucket). */
+/**
+ * Resample one play's timeline into SAMPLES buckets along song progress: per bucket the mean
+ * over time (each point weighted by how long it stands for, see pointDurations).
+ */
 function resample(timeline, select) {
-	const bucketOf = (point) =>
-		Math.max(0, Math.min(SAMPLES - 1, Math.floor((point.progress_pct / 100) * SAMPLES)));
-	const valid = timeline.filter((point) => Number.isFinite(select(point)));
-	const means = rollup(valid, (points) => mean(points, select), bucketOf);
-	return fillGaps(range(SAMPLES).map((index) => means.get(index)));
+	const durations = pointDurations(timeline);
+	const bucketOf = (index) =>
+		Math.max(0, Math.min(SAMPLES - 1, Math.floor((timeline[index].progress_pct / 100) * SAMPLES)));
+	const valid = range(timeline.length).filter(
+		(index) => Number.isFinite(select(timeline[index])) && durations[index] > 0
+	);
+	const means = rollup(
+		valid,
+		(indices) =>
+			weightedMean(
+				indices.map((index) => select(timeline[index])),
+				indices.map((index) => durations[index])
+			),
+		bucketOf
+	);
+	return fillGaps(range(SAMPLES).map((index) => means.get(index) ?? undefined));
 }
 
 /** Average several resampled series point by point. */
@@ -49,20 +63,6 @@ function averageSeries(series) {
 	const valid = series.filter(Boolean);
 	if (valid.length === 0) return null;
 	return range(SAMPLES).map((index) => Number(mean(valid, (values) => values[index]).toFixed(2)));
-}
-
-/** Plays that opened or closed their run (counting completed plays only). */
-function edgePlayIds(plays) {
-	const ids = new Set();
-	for (const runPlays of group(plays, (play) => play.run_id).values()) {
-		const completed = runPlays
-			.filter((play) => !play.skipped)
-			.sort((playA, playB) => playA.run_elapsed_start_s - playB.run_elapsed_start_s);
-		if (completed.length === 0) continue;
-		ids.add(completed[0].play_id);
-		ids.add(completed.at(-1).play_id);
-	}
-	return ids;
 }
 
 /**
@@ -80,7 +80,6 @@ function paceVsUsualOf(play, baseline) {
 }
 
 function buildTimelines(plays) {
-	const edgeIds = edgePlayIds(plays);
 	const baseline = createLocationBaseline(plays, { minSpeedMps: MIN_SPEED_MPS });
 
 	// The half marathon repeats songs across laps: count each song only once there.
@@ -105,15 +104,24 @@ function buildTimelines(plays) {
 		const cadence = average((point) => point.cadence_spm);
 		if (!speed || !heartRate || !cadence) continue;
 
-		// Pace compared with my usual pace there: only completed plays from the middle of a run.
-		const differences = completed
-			.filter((play) => !edgeIds.has(play.play_id))
-			.map((play) => paceVsUsualOf(play, baseline))
-			.filter((difference) => difference !== null);
+		// Pace compared with my usual pace there, over all completed plays: warm-ups and
+		// cool-downs happen at the same spots as usual, so the comparison factors them out.
+		const compared = completed.flatMap((play) => {
+			const difference = paceVsUsualOf(play, baseline);
+			return difference === null ? [] : [{ play, difference }];
+		});
+		const differences = compared.map(({ difference }) => difference);
 
-		// Usual pace at the spots where the song played, averaged like the pace itself.
+		// The tile's pace and usual-pace lines come from exactly the plays compared above.
+		const comparedSpeed = averageSeries(
+			compared.map(({ play }) =>
+				resample(play.timeline, (point) =>
+					point.speed_mps >= MIN_SPEED_MPS ? point.speed_mps : null
+				)
+			)
+		);
 		const usualSpeed = averageSeries(
-			source.map((play) => {
+			compared.map(({ play }) => {
 				const usual = baseline.usualSpeeds(play);
 				if (!usual) return null;
 				const usualByPoint = new Map(play.timeline.map((point, index) => [point, usual[index]]));
@@ -124,6 +132,7 @@ function buildTimelines(plays) {
 		timelines[trackId] = {
 			pace: speed.map((value) => Number(toPace(value).toFixed(2))),
 			usualPace: usualSpeed?.map((value) => Number(toPace(value).toFixed(2))) ?? null,
+			comparedPace: comparedSpeed?.map((value) => Number(toPace(value).toFixed(2))) ?? null,
 			heartRate,
 			cadence,
 			paceVsUsual:

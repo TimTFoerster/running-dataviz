@@ -14,6 +14,7 @@
 
 <script lang="ts" generics="T extends { id: string }">
 	import type { Snippet } from 'svelte';
+	import { flip } from 'svelte/animate';
 	import ShowMoreTile, { type PageId } from './ShowMoreTile.svelte';
 	import { createSelectionOwner } from '#lib/selection.svelte.ts';
 
@@ -73,6 +74,12 @@
 
 	const handleHoverMetric = (metric: MetricKey | null) => (hoveredMetric = metric);
 
+	/** Tiles glide to their new place when the order changes (instantly with reduced motion). */
+	const flipDuration = (distance: number) =>
+		window.matchMedia('(prefers-reduced-motion: reduce)').matches
+			? 0
+			: Math.min(600, 250 + Math.sqrt(distance) * 8);
+
 	$effect(() => {
 		const activeId = hoveredId ?? selectedId;
 		activeItem = items.find((item) => item.id === activeId);
@@ -86,13 +93,15 @@
 	style:--tile-color={tileColor}
 >
 	{#each items as item (item.id)}
-		{@render tile(item, {
-			selected: selectedId === item.id,
-			previewMetric: hoveredId !== item.id ? hoveredMetric : null,
-			onSelect: handleSelect,
-			onHover: handleHover,
-			onHoverMetric: handleHoverMetric
-		})}
+		<div class="tile-slot" animate:flip={{ duration: flipDuration }}>
+			{@render tile(item, {
+				selected: selectedId === item.id,
+				previewMetric: hoveredId !== item.id ? hoveredMetric : null,
+				onSelect: handleSelect,
+				onHover: handleHover,
+				onHoverMetric: handleHoverMetric
+			})}
+		</div>
 	{/each}
 	{#if moreLink}
 		<ShowMoreTile page={moreLink} />
@@ -110,6 +119,17 @@
 		width: calc(var(--cols) * var(--item-size) + (var(--cols) - 1) * var(--grid-gap));
 
 		grid-template-columns: repeat(var(--cols), var(--item-size));
+		/*
+		 * Tiles change places when re-sorted: the browser must not pick one as a scroll anchor
+		 * and scroll the page after it.
+		 */
+		overflow-anchor: none;
+	}
+
+	/* Holds one tile, so it can be animated when the order changes; the tile fills it. */
+	.tile-slot {
+		display: grid;
+		min-width: 0;
 	}
 
 	.tile-grid.list {

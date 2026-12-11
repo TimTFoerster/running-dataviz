@@ -9,12 +9,17 @@
 	import SongDetails from '#lib/components/SongDetails.svelte';
 	import { PAGE_COLORS } from '#lib/constants.js';
 	import type { GenreCount, SongItem } from '#lib/songs.ts';
+	import type { AudioFeatureKey, SortDirection } from '#lib/metrics.ts';
 
 	const colors = PAGE_COLORS.soundtrack;
 
 	let genre = $state<GenreCount>();
 	/** Song hovered in either grid. */
 	let activeSong = $state<SongItem>();
+
+	/** Order of the grid at the end, chosen in its legend: by plays, or by an audio feature. */
+	let sortBy = $state<'playCount' | AudioFeatureKey>('playCount');
+	let sortDirection = $state<SortDirection>('desc');
 </script>
 
 <ChapterPage
@@ -64,13 +69,16 @@
 					metrics={['bpm', 'energy', 'valence', 'danceability']}
 					icons={FEATURE_ICONS}
 					title="Farben der Audio-Features"
+					defaultSort={{ key: 'playCount', label: 'Wiedergaben', icon: 'play_arrow', direction: 'desc' }}
+					bind:sortBy
+					bind:sortDirection
 				/>
 			{/snippet}
 		<SongsGrid
 			variant="features"
 			filter="played"
-			sortBy="playCount"
-			sortDirection="desc"
+			{sortBy}
+			{sortDirection}
 			bind:activeSong
 			color={colors.primary}
 			tileColor={colors.secondary}

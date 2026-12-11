@@ -7,7 +7,7 @@
 	import FatigueRidgeline from '#lib/components/FatigueRidgeline.svelte';
 	import SongsList from '#lib/components/SongsList.svelte';
 	import { PAGE_COLORS } from '#lib/constants.js';
-	import { getMetricColors } from '#lib/metrics.ts';
+	import { getMetricColors, type RunMetricKey, type SortDirection } from '#lib/metrics.ts';
 	import { olympiaparkPageLandmarks, runTracks } from '#lib/runTracks.ts';
 	import { olympiaparkMilestones, type RunItem } from '#lib/runs.ts';
 
@@ -19,6 +19,10 @@
 	let longestRun = $state<RunItem>();
 	let gridRun = $state<RunItem>();
 	const activeRun = $derived(fastestRun ?? longestRun ?? gridRun);
+
+	/** Order of the grid at the end, chosen in its legend: by date, or by a metric. */
+	let sortBy = $state<'date' | RunMetricKey>('date');
+	let sortDirection = $state<SortDirection>('asc');
 </script>
 
 <ChapterPage
@@ -89,9 +93,17 @@
 						annotationStyle="plain"
 					/>
 				</div>
-				<MetricLegend color={colors.primary} tileColor={colors.secondary} />
+				<MetricLegend
+					color={colors.primary}
+					tileColor={colors.secondary}
+					defaultSort={{ key: 'date', label: 'Datum', icon: 'calendar_month', direction: 'asc' }}
+					bind:sortBy
+					bind:sortDirection
+				/>
 			{/snippet}
 			<RunsGrid
+				{sortBy}
+				{sortDirection}
 				bind:activeRun={gridRun}
 				color={colors.primary}
 				tileColor={colors.secondary}

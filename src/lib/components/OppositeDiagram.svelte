@@ -1,17 +1,27 @@
 <script lang="ts" module>
-	/** Dot colors: where in a run the song was played. */
+	import { COLOR_VARS } from '#lib/constants.js';
+
+	/** Where in a run a song was played: decides its dot color. */
+	export type SongPosition = 'first' | 'last' | 'other';
+
+	export const SONG_POSITION_COLORS: Record<SongPosition, string> = {
+		first: COLOR_VARS.yellow,
+		last: COLOR_VARS.orange,
+		other: COLOR_VARS.blue
+	};
+
+	/** Dot colors: where in its run the play was. */
 	export const SONG_POSITION_LEGEND = [
-		{ color: 'var(--green)', text: 'Erster Song im Training', type: 'dot' },
-		{ color: 'var(--orange)', text: 'Letzter Song im Training', type: 'dot' },
-		{ color: 'var(--blue)', text: 'Irgendwann im Training', type: 'dot' }
+		{ color: SONG_POSITION_COLORS.first, text: 'Erster Song eines Laufs', type: 'dot' },
+		{ color: SONG_POSITION_COLORS.last, text: 'Letzter Song eines Laufs', type: 'dot' },
+		{ color: SONG_POSITION_COLORS.other, text: 'Mitten im Lauf', type: 'dot' }
 	] as const;
 </script>
 
 <script lang="ts">
 	import { extent, scaleLinear, scalePow } from 'd3';
-	import { BASE_COLORS } from '#lib/constants.js';
 	import { runsAnalysis } from '#lib/runs.ts';
-	import { allSongs, songsByEnergy } from '#lib/songs.ts';
+	import { formatPace } from '#lib/metrics.ts';
 	import { createSelectionOwner } from '#lib/selection.svelte.ts';
 	import Legend from './Legend.svelte';
 	import DiagramHeader from '#lib/components/DiagramHeader.svelte';
@@ -19,8 +29,9 @@
 	let {
 		id = 'opposite-diagram',
 		title = 'Song-Energie',
-		description = 'Jeder Punkt steht für einen im Training gehörten Song.',
+		description = 'Jeder Punkt steht für eine Wiedergabe eines Songs im Training.',
 		songCount = $bindable(0),
+		playCount = $bindable(0),
 		hoveredId = $bindable(null),
 		allSongsHovered = $bindable(false),
 		allSongsSelected = $bindable(false),
@@ -30,8 +41,11 @@
 		id?: string;
 		title?: string;
 		description?: string;
+		/** Number of different songs among the dots. */
 		songCount?: number;
-		/** Song under the pointer (or keyboard focus). */
+		/** Number of dots: plays shown. */
+		playCount?: number;
+		/** Song under the pointer (or keyboard focus); all its plays are highlighted. */
 		hoveredId?: string | null;
 		/** Song selected by clicking; clicking it again deselects it. */
 		selectedId?: string | null;
@@ -45,32 +59,40 @@
 
 	const legendItems = SONG_POSITION_LEGEND;
 
-	/** Songs that opened or closed a run (counting completed plays only). */
-	const completedSongsPerRun = runsAnalysis.map((run) =>
-		run.songs_played.filter((song) => !song.skipped)
-	);
-	const firstSongIds = new Set(
-		completedSongsPerRun.flatMap((songs) => songs.at(0)?.track_id ?? [])
-	);
-	const lastSongIds = new Set(
-		completedSongsPerRun.flatMap((songs) => songs.at(-1)?.track_id ?? [])
-	);
+	/** Slower than this (min/km) on average means walking or standing: says nothing about the music. */
+	const MAX_RUNNING_PACE = 8;
 
-	songCount = allSongs.filter((song) => song.playCount > 0).length;
+	/**
+	 * One dot per completed play: the song's energy against my average pace while it played,
+	 * colored by where in its run the play was (first, last or in between).
+	 */
+	const songPoints = runsAnalysis.flatMap((run) => {
+		const completed = run.songs_played.filter((song) => !song.skipped);
+		return completed.flatMap((song, index) =>
+			song.energy === null ||
+			song.run_avg_pace_min_km === null ||
+			song.run_avg_pace_min_km > MAX_RUNNING_PACE
+				? []
+				: [
+						{
+							key: `${run.run_id}-${index}`,
+							id: song.track_id,
+							label: song.track_name,
+							artist: song.artist,
+							energy: song.energy,
+							pace: song.run_avg_pace_min_km,
+							position: (index === 0
+								? 'first'
+								: index === completed.length - 1
+									? 'last'
+									: 'other') as SongPosition
+						}
+					]
+		);
+	});
 
-	/** One dot per song: average energy of the song against average pace while it played. */
-	const songPoints = songsByEnergy.map(({ id, label, artist, summary }) => ({
-		id,
-		label,
-		artist,
-		energy: summary.energy!,
-		pace: summary.pace!,
-		color: firstSongIds.has(id)
-			? BASE_COLORS[2]
-			: lastSongIds.has(id)
-				? BASE_COLORS[5]
-				: BASE_COLORS[0]
-	}));
+	playCount = songPoints.length;
+	songCount = new Set(songPoints.map((point) => point.id)).size;
 
 	const selectionOwner = createSelectionOwner('opposite-diagram');
 
@@ -128,8 +150,8 @@
 	{#if showHeader}
 		<DiagramHeader
 			title="Song-Energie vs. Pace"
-			titleAside={`${songPoints.length} Songs`}
-			description="Jeder Punkt steht für einen im Training gehörten Song."
+			titleAside={`${playCount} Wiedergaben`}
+			{description}
 		/>
 
 		<Legend title="Gehört als:" {legendItems} />
@@ -218,18 +240,18 @@
 			>
 				Schneller Lauf
 			</text>
-			{#each orderedPoints as song (song.id)}
+			{#each orderedPoints as song (song.key)}
 				<circle
 					cx={x(song.pace)}
 					cy={y(song.energy)}
 					r="4.2"
-					fill={song.color}
+					fill={SONG_POSITION_COLORS[song.position]}
 					class="song-dot"
 					class:selected={selectedId === song.id}
 					tabindex="0"
 					role="button"
 					aria-pressed={selectedId === song.id}
-					aria-label={`Songdetails für ${song.label} von ${song.artist} anzeigen`}
+					aria-label={`Songdetails für ${song.label} von ${song.artist} anzeigen (gelaufen mit ${formatPace(song.pace)} min/km)`}
 					onclick={() => toggleSelected(song.id)}
 					onkeydown={(event) => handleKeydown(event, song.id)}
 					onpointerenter={() => (hoveredId = song.id)}

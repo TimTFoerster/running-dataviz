@@ -96,7 +96,9 @@
 		if (timelines.length === 0) return null;
 		const valuesOf = (key: TimelineMetricKey) =>
 			timelines.flatMap((timeline) =>
-				key === 'pace' ? [...timeline.pace, ...(timeline.usualPace ?? [])] : timeline[key]
+				key === 'pace'
+					? [...timeline.pace, ...(timeline.comparedPace ?? []), ...(timeline.usualPace ?? [])]
+					: timeline[key]
 			);
 		const ranges = Object.fromEntries(
 			TIMELINE_METRIC_KEYS.map((key) => [key, getRange(valuesOf(key), RANGE_TRIM)])

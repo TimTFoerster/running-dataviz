@@ -21,6 +21,7 @@
 	let allSongsHovered = $state(false);
 	let allSongsSelected = $state(false);
 	let playedSongCount = $state(0);
+	let songPlayCount = $state(0);
 	let paceIncreaseSong = $state<SongItem>();
 	let paceDecreaseSong = $state<SongItem>();
 	let cadenceSong = $state<SongItem>();
@@ -46,7 +47,7 @@
 	);
 
 	const paceComparison =
-		'Meine Pace während eines Songs, verglichen mit meiner üblichen Pace an denselben Stellen. Ohne den ersten und letzten Song eines Laufs und ohne selten gelaufene Strecken.';
+		'Meine Pace während eines Songs, verglichen mit meiner üblichen Pace an denselben Stellen. Aufwärmen und Auslaufen fallen dabei heraus, weil sie meist an denselben Stellen stattfinden. Ohne selten gelaufene Strecken.';
 </script>
 
 <ChapterPage
@@ -98,8 +99,8 @@
 
 	<StorySection
 		title="Song-Energie vs. Pace"
-		subtitle="{playedSongCount} Songs"
-		description="Spotify bewertet Songs nach 'Energie'. Jeder Punkt steht für einen im Training gehörten Song."
+		subtitle="{songPlayCount} Wiedergaben von {playedSongCount} Songs"
+		description="Spotify bewertet Songs nach 'Energie'. Jeder Punkt steht für eine Wiedergabe: die Energie des Songs und meine Pace, während er lief. Gehen und Stehen (langsamer als 8:00 min/km) zählen nicht."
 	>
 		{#snippet aside()}
 			<Legend title="Gehört als:" legendItems={SONG_POSITION_LEGEND} layout="column" />
@@ -108,6 +109,7 @@
 			id="song-energy"
 			showHeader={false}
 			bind:songCount={playedSongCount}
+			bind:playCount={songPlayCount}
 			bind:hoveredId={diagramHoveredId}
 			bind:selectedId={diagramSelectedId}
 			bind:allSongsHovered

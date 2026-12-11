@@ -127,7 +127,10 @@
 					? stepTempo === null
 						? undefined
 						: [stepTempo, stepTempo]
-					: song.timeline?.[key];
+					: key === 'pace' && song.timeline?.usualPace && song.timeline.comparedPace
+						? // Compared with my usual pace: drawn from the same plays as the comparison.
+							song.timeline.comparedPace
+						: song.timeline?.[key];
 			const range = timelineRanges?.[key];
 			const y = range && metricScale(range, [LINE_BOTTOM, LINE_TOP], METRICS[key].inverted);
 			const path = series && y ? seriesPath(series, y) : null;
