@@ -2,9 +2,9 @@
 	import TileGrid from './TileGrid.svelte';
 	import SongFeaturesTile, { AUDIO_FEATURE_KEYS } from './SongFeaturesTile.svelte';
 	import { artistRuns, type ArtistRun } from '#lib/artistRuns.ts';
+	import { songBpmRange } from '#lib/songs.ts';
 	import {
 		getMetricColors,
-		getRange,
 		type AudioFeatureKey,
 		type MetricRange
 	} from '#lib/metrics.ts';
@@ -22,17 +22,13 @@
 
 	const metricColors = $derived(getMetricColors([color, tileColor]));
 
-	// As in SongsGrid: shares on a fixed 0–1 scale, BPM over the shown runs.
-	const featureRanges: Record<AudioFeatureKey, MetricRange> = (() => {
-		const share = { min: 0, max: 1 };
-		const bpms = artistRuns.flatMap((run) => run.summary.bpm ?? []);
-		return {
-			bpm: bpms.length > 0 ? getRange(bpms) : share,
-			energy: share,
-			valence: share,
-			danceability: share
-		};
-	})();
+	// As in SongsGrid: shares on a fixed 0–1 scale, BPM on the same scale as the song tiles.
+	const featureRanges: Record<AudioFeatureKey, MetricRange> = {
+		bpm: songBpmRange,
+		energy: { min: 0, max: 1 },
+		valence: { min: 0, max: 1 },
+		danceability: { min: 0, max: 1 }
+	};
 </script>
 
 <TileGrid items={artistRuns} bind:activeItem={activeRun} {color} {tileColor}>

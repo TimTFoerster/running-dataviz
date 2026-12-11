@@ -1,3 +1,4 @@
+import { getRange } from '#lib/metrics.ts';
 import { descending, group, mean, rollup, sum } from 'd3';
 import songTimelines from 'virtual:song-timelines';
 import { shortSubgenre } from '#lib/genres.ts';
@@ -236,6 +237,14 @@ export const allSongs: SongItem[] = Array.from(
 );
 
 export const songsById = new Map(allSongs.map((song) => [song.id, song]));
+
+/**
+ * BPM scale of the audio-feature tiles, over all played songs rather than the shown ones, so a
+ * bar has the same height in every grid (a top-6 grid and the full grid alike).
+ */
+export const songBpmRange = getRange(
+	allSongs.flatMap((song) => (song.playCount > 0 ? (song.summary.bpm ?? []) : []))
+);
 
 /**
  * Songs listened to with a known energy and pace (the song-energy diagram's dots),

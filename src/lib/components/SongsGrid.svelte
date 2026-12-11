@@ -6,6 +6,7 @@
 	import {
 		allSongs,
 		beatTempo,
+		songBpmRange,
 		SONG_FILTERS,
 		type BeatMetric,
 		type SongFilter,
@@ -35,30 +36,7 @@
 	/** Share of extreme timeline values ignored when scaling the lines. */
 	const RANGE_TRIM = 0.02;
 
-	/**
-	 * One scale per metric over all songs, not just the shown ones, so lines read the same in
-	 * every grid (a top-6 grid and the full grid of a page alike). The usual pace shares the pace
-	 * scale, and the song beats share the scale they're compared with (cadence or heart rate),
-	 * so neither gets cut off.
-	 */
-	const TIMELINE_RANGES = (() => {
-		const withTimeline = allSongs.filter((song) => song.timeline);
-		const values = (key: TimelineMetricKey) =>
-			withTimeline.flatMap((song) => {
-				const timeline = song.timeline!;
-				if (key === 'pace')
-					return [
-						...timeline.pace,
-						...(timeline.comparedPace ?? []),
-						...(timeline.usualPace ?? [])
-					];
-				const beat = beatTempo(song, key);
-				return beat === null ? timeline[key] : [...timeline[key], beat];
-			});
-		return Object.fromEntries(
-			TIMELINE_METRIC_KEYS.map((key) => [key, getRange(values(key), RANGE_TRIM)])
-		) as Record<TimelineMetricKey, MetricRange>;
-	})();
+
 
 	let {
 		moreLink,
@@ -125,19 +103,38 @@
 		)
 	);
 
-	const timelineRanges = $derived({ ...TIMELINE_RANGES, bpm: TIMELINE_RANGES[beatOf] });
-
-	// Shares (energy, valence, danceability) are on a fixed 0–1 scale; BPM spans the shown songs.
-	const featureRanges = $derived.by((): Record<AudioFeatureKey, MetricRange> => {
-		const share = { min: 0, max: 1 };
-		const bpms = visibleSongs.flatMap((song) => song.summary.bpm ?? []);
-		return {
-			bpm: bpms.length > 0 ? getRange(bpms) : share,
-			energy: share,
-			valence: share,
-			danceability: share
-		};
+	// One scale per metric over the shown songs, so the lines can be compared between tiles.
+	// The usual pace shares the pace scale, so it counts towards it too (else it gets cut off).
+	// The song's BPM is drawn on the scale of what it's compared with (cadence or heart rate),
+	// so both can be read against each other; the beat lines count towards that scale too.
+	const timelineRanges = $derived.by(() => {
+		const timelines = visibleSongs.flatMap((song) => (song.timeline ? [song.timeline] : []));
+		if (timelines.length === 0) return null;
+		const valuesOf = (key: TimelineMetricKey) =>
+			timelines.flatMap((timeline) =>
+				key === 'pace'
+					? [...timeline.pace, ...(timeline.comparedPace ?? []), ...(timeline.usualPace ?? [])]
+					: timeline[key]
+			);
+		const beats = metrics.includes('bpm')
+			? visibleSongs.flatMap((song) => beatTempo(song, beatOf) ?? [])
+			: [];
+		const ranges = Object.fromEntries(
+			TIMELINE_METRIC_KEYS.map((key) => [
+				key,
+				getRange(key === beatOf ? [...valuesOf(key), ...beats] : valuesOf(key), RANGE_TRIM)
+			])
+		) as Record<TimelineMetricKey, MetricRange>;
+		return { ...ranges, bpm: ranges[beatOf] };
 	});
+
+	// Shares (energy, valence, danceability) are on a fixed 0–1 scale; BPM spans all songs.
+	const featureRanges: Record<AudioFeatureKey, MetricRange> = {
+		bpm: songBpmRange,
+		energy: { min: 0, max: 1 },
+		valence: { min: 0, max: 1 },
+		danceability: { min: 0, max: 1 }
+	};
 
 	const metricColors = $derived(getMetricColors([color, tileColor]));
 </script>
