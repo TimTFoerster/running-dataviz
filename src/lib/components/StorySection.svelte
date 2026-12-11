@@ -7,6 +7,7 @@
 		description = '',
 		headingLevel = 3,
 		id,
+		stickyText = false,
 		aside,
 		children
 	}: {
@@ -19,6 +20,11 @@
 		headingLevel?: 2 | 3;
 		/** Id of the heading, for links and `aria-labelledby`. */
 		id?: string;
+		/**
+		 * Keep the text column (with its aside, e.g. a map or legend) in view while the content
+		 * next to it scrolls, e.g. next to a long tile grid.
+		 */
+		stickyText?: boolean;
 		/** More content for the text column, e.g. a legend or longer explanations. */
 		aside?: Snippet;
 		/** The diagram, tiles or other content shown in the wide column. */
@@ -35,7 +41,7 @@
 	the diagram or tiles they describe on the right.
 -->
 <section class="story-section" aria-labelledby={headingId}>
-	<div class="story-text">
+	<div class="story-text" class:sticky={stickyText}>
 		{#if title}
 			<svelte:element
 				this={`h${headingLevel}`}
@@ -74,6 +80,14 @@
 		min-width: 0;
 	}
 
+	/* Stays below the top of the scrolling page; scrolls on its own if taller than the window. */
+	.story-text.sticky {
+		position: sticky;
+		top: 1rem;
+		max-height: calc(100vh - 2rem);
+		overflow-y: auto;
+	}
+
 	.story-title {
 		margin: 0;
 		font-weight: 400;
@@ -100,6 +114,12 @@
 	@container story (max-width: 40rem) {
 		.story-section {
 			grid-template-columns: minmax(0, 1fr);
+		}
+
+		/* Stacked above the content, a sticky text column would cover it. */
+		.story-text.sticky {
+			position: static;
+			max-height: none;
 		}
 	}
 </style>

@@ -14,10 +14,11 @@
 	const colors = PAGE_COLORS.training;
 	const metricColors = getMetricColors([colors.primary, colors.secondary]);
 
-	/** Run hovered in the story; wins over the grid. */
-	let storyRun = $state<RunItem>();
+	/** Runs hovered in the story grids win over the grid at the end. */
+	let fastestRun = $state<RunItem>();
+	let longestRun = $state<RunItem>();
 	let gridRun = $state<RunItem>();
-	const activeRun = $derived(storyRun ?? gridRun);
+	const activeRun = $derived(fastestRun ?? longestRun ?? gridRun);
 </script>
 
 <ChapterPage
@@ -33,11 +34,30 @@
 			<MetricLegend color={colors.primary} tileColor={colors.secondary} />
 		{/snippet}
 		<RunsGrid
-			bind:activeRun={storyRun}
+			bind:activeRun={fastestRun}
 			color={colors.primary}
 			tileColor={colors.secondary}
 			sortBy="pace"
-			limit={5}
+			limit={6}
+		/>
+	</StorySection>
+
+	<StorySection
+		title="Meine längsten Läufe"
+		subtitle="Sortiert nach Distanz"
+		description="Die Läufe, mit denen ich mich an die 21,1 km des Halbmarathons herangetastet habe. Abzeichen markieren Läufe über 10 und 15 km."
+	>
+		{#snippet aside()}
+			<MetricLegend color={colors.primary} tileColor={colors.secondary} />
+		{/snippet}
+		<RunsGrid
+			bind:activeRun={longestRun}
+			color={colors.primary}
+			tileColor={colors.secondary}
+			sortBy="distance"
+			sortDirection="desc"
+			limit={6}
+			milestones={olympiaparkMilestones}
 		/>
 	</StorySection>
 
@@ -52,6 +72,7 @@
 	{#snippet explore()}
 		<StorySection
 			title="Alle Läufe"
+			stickyText
 			description="Alle Läufe im und um den Olympiapark. Bewege die Maus über einen Lauf, um ihn auf der Karte und seine Songs zu sehen."
 		>
 			{#snippet aside()}

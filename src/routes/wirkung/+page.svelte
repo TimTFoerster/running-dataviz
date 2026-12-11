@@ -60,7 +60,7 @@
 		<SongsGrid
 			filter="paceIncrease"
 			sortBy="paceVsUsual"
-			limit={5}
+			limit={6}
 			bind:activeSong={paceIncreaseSong}
 			color={colors.primary}
 			tileColor={colors.secondary}
@@ -76,7 +76,7 @@
 			filter="paceDecrease"
 			sortBy="paceVsUsual"
 			sortDirection="desc"
-			limit={5}
+			limit={6}
 			bind:activeSong={paceDecreaseSong}
 			color={colors.primary}
 			tileColor={colors.secondary}
@@ -125,7 +125,7 @@
 		<SongsGrid
 			filter="cadenceVsBpm"
 			sortBy="cadenceVsBpm"
-			limit={5}
+			limit={6}
 			bind:activeSong={cadenceSong}
 			color={colors.primary}
 			tileColor={colors.secondary}
@@ -136,6 +136,7 @@
 	{#snippet explore()}
 		<StorySection
 			title="Alle Songs im Vergleich"
+			stickyText
 			subtitle="Sortiert nach Pace ggü. üblich, schnellste zuerst"
 			description={paceComparison}
 		>

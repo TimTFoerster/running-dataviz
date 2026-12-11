@@ -13,9 +13,8 @@
 	const colors = PAGE_COLORS.soundtrack;
 
 	let genre = $state<GenreCount>();
-	let topSong = $state<SongItem>();
-	let gridSong = $state<SongItem>();
-	const activeSong = $derived(topSong ?? gridSong);
+	/** Song hovered in either grid. */
+	let activeSong = $state<SongItem>();
 </script>
 
 <ChapterPage
@@ -27,7 +26,7 @@
 	</StorySection>
 
 	<StorySection
-		title="Meine 5 meistgehörten Songs"
+		title="Meine meistgehörten Songs"
 		subtitle="Sortiert nach Wiedergaben"
 		description="Wie Spotify diese Songs einschätzt: Tempo in BPM, dazu Energie, Stimmung (wie positiv ein Song klingt) und Tanzbarkeit, jeweils von 0 bis 100 %."
 	>
@@ -45,8 +44,8 @@
 			filter="played"
 			sortBy="playCount"
 			sortDirection="desc"
-			limit={5}
-			bind:activeSong={topSong}
+			limit={6}
+			bind:activeSong
 			color={colors.primary}
 			tileColor={colors.secondary}
 		/>
@@ -55,9 +54,27 @@
 	{#snippet explore()}
 		<StorySection
 			title="Alle Songs"
+			stickyText
 			description="Musik, die während meiner Läufe gespielt wurde. Die Werte zeigen den Durchschnitt aller Wiedergaben pro Song."
 		>
-			<SongsGrid bind:activeSong={gridSong} color={colors.primary} tileColor={colors.secondary} />
+			{#snippet aside()}
+				<MetricLegend
+					color={colors.primary}
+					tileColor={colors.secondary}
+					metrics={['bpm', 'energy', 'valence', 'danceability']}
+					icons={FEATURE_ICONS}
+					title="Farben der Audio-Features"
+				/>
+			{/snippet}
+		<SongsGrid
+			variant="features"
+			filter="played"
+			sortBy="playCount"
+			sortDirection="desc"
+			bind:activeSong
+			color={colors.primary}
+			tileColor={colors.secondary}
+		/>
 		</StorySection>
 	{/snippet}
 
