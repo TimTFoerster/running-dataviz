@@ -90,6 +90,7 @@
 	const fromSongItem = (song: SongItem): Row => ({
 		key: song.id,
 		songId: song.id,
+		trackId: song.id,
 		startTime: null,
 		title: song.label,
 		artist: song.artist,
@@ -106,6 +107,7 @@
 		return {
 			key: `${song.track_id}-${index}`,
 			songId: song.track_id,
+			trackId: song.track_id,
 			startTime: song.start_ts,
 			title: song.track_name,
 			artist: song.artist,
@@ -201,6 +203,7 @@
 		</div>
 		{#if rows}
 			{#if rows.length > 0}
+				<p class="preview-credit">Hörproben via Apple Music</p>
 				<ul class="songs-list" style:--pace-color={paceColor}>
 					{#each rows as song (song.key)}
 						<SongsListItem
@@ -276,6 +279,11 @@
 		list-style: none;
 		margin: 0;
 		padding: 0;
+	}
+
+	.preview-credit {
+		margin: 0 0 0.75rem;
+		font-size: 0.75rem;
 	}
 
 	.songs-empty {

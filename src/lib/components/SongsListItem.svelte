@@ -3,6 +3,8 @@
 	export interface SongsListEntry {
 		/** Unique within the list. */
 		key: string;
+		/** Spotify track id: its iTunes preview plays from the cover. */
+		trackId: string;
 		title: string;
 		artist: string;
 		image: string | null;
@@ -19,6 +21,7 @@
 
 <script lang="ts">
 	import { formatPaceChange, metricScale, type MetricRange } from '#lib/metrics.ts';
+	import PreviewCover from './PreviewCover.svelte';
 
 	let {
 		song,
@@ -44,7 +47,9 @@
 
 <li class="song">
 	{#if song.image}
-		<img class="song-art" src={song.image} alt="" loading="lazy" decoding="async" />
+		<span class="song-art">
+			<PreviewCover trackId={song.trackId} image={song.image} title={song.title} />
+		</span>
 	{:else}
 		<span class="song-art" aria-hidden="true"></span>
 	{/if}

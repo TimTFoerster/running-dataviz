@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { SongItem } from '#lib/songs.ts';
 	import { METRICS, formatEnergy, formatPace, type AudioFeatureKey } from '#lib/metrics.ts';
+	import { hasPreview } from '#lib/preview.svelte.ts';
+	import PreviewCover from './PreviewCover.svelte';
 
 	let {
 		activeSong,
@@ -70,7 +72,18 @@
 	{/if}
 	{#if activeSong}
 		{#if activeSong.image}
-			<img class="cover" src={activeSong.image} alt="" decoding="async" />
+			<div class="cover">
+				<PreviewCover
+					trackId={activeSong.id}
+					image={activeSong.image}
+					title={activeSong.label}
+					size="large"
+					loading="eager"
+				/>
+			</div>
+			{#if hasPreview(activeSong.id)}
+				<p class="preview-credit">Hörprobe via Apple Music</p>
+			{/if}
 		{/if}
 		<h2>{activeSong.label}</h2>
 		<p class="artist">{activeSong.artist}</p>
@@ -175,12 +188,19 @@
 	}
 
 	.cover {
-		display: block;
 		width: 100%;
-        max-width: 300px;
-		aspect-ratio: 1;
-		object-fit: cover;
+		max-width: 300px;
 		margin-bottom: 1rem;
+	}
+
+	/* Right below the cover, in place of its bottom margin. */
+	.cover:has(+ .preview-credit) {
+		margin-bottom: 0.25rem;
+	}
+
+	.preview-credit {
+		margin: 0 0 1rem;
+		font-size: 0.75rem;
 	}
 
 	h2 {
