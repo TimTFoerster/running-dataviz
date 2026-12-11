@@ -7,7 +7,16 @@
 	page="projekt"
 	lead="In der ersten Jahreshälfte 2026 habe ich für einen Halbmarathon trainiert, die meisten Läufe im Münchner Olympiapark. Dabei habe ich fast immer Musik gehört. Diese Seite untersucht, ob und wie die Musik meine Läufe beeinflusst hat."
 >
-	<StorySection title="Methodik" headingLevel={2}>
+
+    <StorySection title="Kontakt" headingLevel={2}>
+		<div class="text">
+			<!-- TODO: Kontaktmöglichkeit eintragen, z. B. E-Mail-Adresse oder Profil-Link. -->
+			<p><a href={'mailto:'+'r'+'u'+'n'+'n'+'i'+'n'+'g'+'@'+'t'+'i'+'m'+'f'+'o'+'e'+'r'+'s'+'t'+'e'+'r'+'.'+'d'+'e'+'v'}>Schreib mir eine Email</a></p>
+            <p>Meine Homepage: <a href="https://timfoerster.dev">timfoerster.dev</a></p>
+		</div>
+	</StorySection>
+
+	<!-- <StorySection title="Methodik" headingLevel={2}>
 		<ul class="text">
 			<li>
 				Pace im Vergleich zu üblich: Ich vergleiche meine Pace während eines Songs mit meiner
@@ -31,24 +40,15 @@
 				gelaufen (nicht gegangen) bin. Das erste Zehntel eines Laufs enthält das Aufwärmen.
 				Unterschiede zwischen Genres können auch daher kommen, wann im Lauf sie liefen.
 			</li>
-			<li>
-				Höhe: Die aufgezeichnete Höhe schwankt zwischen Tagen um Hunderte Meter und wird
-				deshalb nicht ausgewertet.
-			</li>
 		</ul>
-	</StorySection>
-
-	<StorySection title="Kontakt" headingLevel={2}>
-		<div class="text">
-			<!-- TODO: Kontaktmöglichkeit eintragen, z. B. E-Mail-Adresse oder Profil-Link. -->
-			<p>[Kontaktmöglichkeit]</p>
-		</div>
-	</StorySection>
+	</StorySection> -->
 
 	<StorySection title="Daten" headingLevel={2}>
 		<ul class="text">
-			<li>Laufdaten: meine eigenen Aufzeichnungen (GPS, Pace, Puls, Schrittfrequenz).</li>
-			<li>Musik: mein Hörverlauf während der Läufe, mit Audio-Features wie BPM, Energie, Stimmung und Tanzbarkeit.</li>
+			<li>Laufdaten: meine eigenen Aufzeichnungen mit Garmin Fenix 5x Sportuhr (GPS, Pace, Puls, Schrittfrequenz).</li>
+			<li>Musik: mein Hörverlauf aus Spotify</li>
+            <li>Genres: Über die API von MusicBrainz bezogen</li>
+            <li>Audio-Features: Über die API von ReccoBeats bezogen</li>
 			<li>
 				Karte: Kartendaten von
 				<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap-Mitwirkende</a>.
@@ -56,13 +56,19 @@
 		</ul>
 	</StorySection>
 
-	<StorySection title="Icons" headingLevel={2}>
+	<StorySection title="Design" headingLevel={2}>
 		<ul class="text">
+            <li>
+                Farben und Design inspiriert von Otl Aicher und Olympia 1972 München
+            </li>
+            <li>
+                Icon "Läufer" von Otl Aicher
+            </li>
 			<li>
-				<a href="https://fonts.google.com/icons">Material Symbols</a> von Google.
+				<a href="https://fonts.google.com/icons">Material Symbols</a> von Google
 			</li>
 			<li>
-				Icon „Tanzen“ von <a href="https://icons8.com">Icons8</a>.
+				Icon „Tanzen“ von <a href="https://icons8.com">Icons8</a>
 			</li>
 		</ul>
 	</StorySection>

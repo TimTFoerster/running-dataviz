@@ -83,7 +83,7 @@
 	 */
 	const EXPLORE_RANGE_TRIM = { heartRate: 0.1, cadence: 0.1 };
 	const TILE_SUBTITLES: Record<typeof tileMetric, string> = {
-		pace: 'Meine Pace während des Songs, verglichen mit meiner üblichen Pace an denselben Stellen.',
+		pace: 'Meine Pace während des Songs, verglichen mit meiner üblichen Pace in diesem Streckenabschnitt.',
 		heartRate: 'Mein Puls während des Songs, verglichen mit der Song-BPM',
 		cadence: 'Mein Schrittfrequenz während des Songs, verglichen mit der Song-BPM',
 		all: 'Pace, Puls und Schrittfrequenz während des Songs, dazu die Song-BPM gestrichelt. Fahre über einen Song oder über „Alle“, um die Linien zu sehen.'
@@ -240,7 +240,6 @@
 			title="Alle Songs im Vergleich"
 			stickyText
 			subtitle={TILE_SUBTITLES[tileMetric]}
-			description={paceComparison}
 		>
 			{#snippet aside()}
 				<MetricLegend

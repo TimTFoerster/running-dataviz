@@ -26,7 +26,7 @@
 
 	const colors = PAGE_COLORS.halbmarathon;
 	const subtitles = [
-		'Am 5. Juli 2026 bin ich meinen ersten Halbmarathon gelaufen, im Englischen Garten.',
+		'Am 5. Juli 2026 bin ich im Englischen Garten meinen ersten Halbmarathon gelaufen.',
 		'Bewege die Maus über eine Runde, um ihre Werte anzuzeigen.'
 	];
 	const summary = runsAnalysis.find((run) => run.run_id === HALF_MARATHON_RUN_ID)!.summary;
