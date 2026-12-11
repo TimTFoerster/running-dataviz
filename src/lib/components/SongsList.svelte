@@ -93,6 +93,7 @@
 			image: song.cover_url,
 			stat: paceStat(pace),
 			pace,
+			skipped: song.skipped,
 			paceDelta:
 				typeof pace === 'number' && typeof previousPace === 'number'
 					? Math.round(pace * 60) - Math.round(previousPace * 60)

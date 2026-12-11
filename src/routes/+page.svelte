@@ -11,6 +11,7 @@
 	import RunsGrid from '#lib/components/RunsGrid.svelte';
     import SongsGrid from '#lib/components/SongsGrid.svelte';
 	import GenreRace from '#lib/components/GenreRace.svelte';
+	import FatigueRidgeline from '#lib/components/FatigueRidgeline.svelte';
 	import SongsList from '#lib/components/SongsList.svelte';
 	import SongDetails from '#lib/components/SongDetails.svelte';
 	import { COLOR_VARS, PAGE_COLORS } from '#lib/constants.js';
@@ -43,8 +44,12 @@
 	let playsGenre = $state<GenreCount>();
 	let paceGenre = $state<GenreCount>();
 	let usualPaceGenre = $state<GenreCount>();
-	const activeGenre = $derived(usualPaceGenre ?? paceGenre ?? playsGenre);
-	const genreSongMetric = $derived(usualPaceGenre ? 'paceVsUsual' : paceGenre ? 'pace' : 'plays');
+	/** Genre hovered in the genre ridgeline. */
+	let ridgelineGenre = $state<GenreCount>();
+	const activeGenre = $derived(ridgelineGenre ?? usualPaceGenre ?? paceGenre ?? playsGenre);
+	const genreSongMetric = $derived(
+		ridgelineGenre ? 'plays' : usualPaceGenre ? 'paceVsUsual' : paceGenre ? 'pace' : 'plays'
+	);
 	// Side panel, first match wins: a hovered dot, the hovered diagram (all songs), a genre,
 	// the selected diagram (all songs), a selected song. Only one item is selected at a time.
 	const songById = (id: string | null) => (id ? songsById.get(id) : undefined);
@@ -247,10 +252,23 @@
     </StorySection>
 
     <StorySection
-        title="Genre-Rennen gegen meine übliche Pace"
-        description="Bei welchem Genre bin ich schneller gelaufen als sonst an denselben Stellen? Ohne den ersten und letzten Song eines Laufs und ohne selten gelaufene Strecken."
+        title="Ermüdung im Lauf"
+        subtitle="Puls, Kadenz und Pace je Zehntel der Strecke"
+        description="Wie verteilen sich Puls, Schrittfrequenz und Pace am Anfang eines Laufs im Vergleich zum Ende? Steigt der Puls bei gleichem Tempo, ist das Herz-Drift; sinken Kadenz oder Pace, lassen die Beine nach. Das erste Zehntel enthält das Aufwärmen."
     >
-        <GenreRace color={COLOR_VARS.darkGreen} metric="paceVsUsual" top={5} showSubgenres={false} bind:activeGenre={usualPaceGenre} />
+        <FatigueRidgeline metricColors={getMetricColors([colors.primary, colors.secondary])} />
+    </StorySection>
+
+    <StorySection
+        title="Puls, Kadenz und Pace je Genre"
+        subtitle="Verteilung während der Songs eines Genres"
+        description="Wie verteilen sich meine Werte, je nachdem welches Genre gerade lief? Die gestrichelte Linie zeigt den Median aller Messpunkte. Fahre über ein Genre, um seine Songs zu sehen."
+    >
+        <FatigueRidgeline
+            groupBy="genre"
+            metricColors={getMetricColors([colors.primary, colors.secondary])}
+            bind:hoveredGenre={ridgelineGenre}
+        />
     </StorySection>
 </main>
 

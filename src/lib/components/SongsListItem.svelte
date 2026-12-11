@@ -12,6 +12,8 @@
 		pace: number | null;
 		/** Pace change from the previous song of a run, in s/km (negative = faster); shown above `stat`. */
 		paceDelta: number | null;
+		/** Skipped during the run: marked with an icon left of `stat`. */
+		skipped?: boolean;
 	}
 </script>
 
@@ -59,6 +61,9 @@
             </span>
         {/if}
         {#if song.stat}
+            {#if song.skipped}
+                <span class="material-symbols-outlined skip-icon" title="Übersprungen" aria-label="Übersprungen">fast_forward</span>
+            {/if}
             <span class="stat-value" aria-label={song.stat.label}>{song.stat.value}</span>
             <span class="stat-unit" aria-hidden="true">{song.stat.unit}</span>
         {/if}
@@ -77,13 +82,27 @@
 		align-items: center;
 	}
 
-	/* Delta, value and unit stacked, right-aligned against the row's end. */
+	/* Delta, value and unit stacked, right-aligned; a skip icon sits left of the value. */
 	.song-stat {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-end;
+		display: grid;
+		grid-template-columns: auto auto;
+		column-gap: 0.4rem;
+		align-items: center;
+		justify-items: end;
 		line-height: 1.15;
 		text-align: right;
+	}
+
+	.pace-delta,
+	.stat-value,
+	.stat-unit {
+		grid-column: 2;
+	}
+
+	.skip-icon {
+		grid-column: 1;
+		font-size: 1.25rem;
+		font-variation-settings: 'FILL' 1;
 	}
 
 	/* Pace as a bar along the bottom of the row. */
