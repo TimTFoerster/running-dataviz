@@ -290,7 +290,6 @@
 				rangeTrim={EXPLORE_RANGE_TRIM}
 				showUsualPace={shownOption !== 'all'}
 				bpmColor={tileBpmColor}
-				linesOnHover={tileMetric === 'all' && hoveredOption === null}
 			/>
 		</StorySection>
 	{/snippet}
