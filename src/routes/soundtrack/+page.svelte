@@ -61,7 +61,7 @@
 	<StorySection
 		title="Läufe mit einem Künstler"
 		subtitle="Mehr als die Hälfte der Songs von einem Künstler"
-		description="Bei manchen Läufen lief fast nur ein Künstler. Die Kachel zeigt sein meistgespieltes Cover in diesem Lauf. Fahre darüber, um die durchschnittlichen Audio-Features aller Songs des Laufs zu sehen, und rechts seine Songs."
+		description="Bei manchen Läufen lief fast nur ein Künstler. Fahre darüber, um die durchschnittlichen Eigenschaften aller Songs des Laufs zu sehen."
 	>
 		{#snippet aside()}
 			<MetricLegend

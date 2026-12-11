@@ -3,6 +3,7 @@
 	import fatigue from 'virtual:run-fatigue';
 	import { METRICS, formatPace, type MetricColors } from '#lib/metrics.ts';
 	import { getGenreRanking, type GenreCount } from '#lib/songs.ts';
+	import { createSelectionOwner } from '#lib/selection.svelte.ts';
 
 	type FatigueMetric = 'heartRate' | 'cadence' | 'pace';
 
@@ -21,6 +22,7 @@
 		 */
 		groupBy?: 'progress' | 'genre';
 		/** With `genre`: the genre under the pointer, e.g. to list its songs. */
+		/** With `groupBy="genre"`: the hovered genre, or else the selected one. */
 		hoveredGenre?: GenreCount | undefined;
 	} = $props();
 
@@ -81,14 +83,37 @@
 	const format = (value: number | null) => (metric === 'pace' ? formatPace(value) : round(value));
 
 	let hoveredIndex = $state<number | null>(null);
-	const hovered = $derived(hoveredIndex === null ? null : rows[hoveredIndex]);
+	/** Row selected by click, kept when the metric changes (rows stay the same). */
+	let selectedIndex = $state<number | null>(null);
+	const activeIndex = $derived(hoveredIndex ?? selectedIndex);
+	const hovered = $derived(activeIndex === null ? null : rows[activeIndex]);
 
-	function hover(index: number | null) {
-		hoveredIndex = index;
-		if (groupBy !== 'genre') return;
-		const label = index === null ? null : rows[index].label;
-		hoveredGenre = label ? genres.find((genre) => genre.label === label) : undefined;
+	const selectionOwner = createSelectionOwner('fatigue-ridgeline');
+
+	/** Click selects a row, clicking it again deselects it (as in the grids). */
+	function toggleSelect(index: number) {
+		selectedIndex = selectedIndex === index ? null : index;
+		if (selectedIndex === null) selectionOwner.release();
+		else selectionOwner.claim();
 	}
+
+	function handleKey(event: KeyboardEvent, index: number) {
+		if (event.key !== 'Enter' && event.key !== ' ') return;
+		event.preventDefault();
+		toggleSelect(index);
+	}
+
+	// Another diagram selected something: drop our selection.
+	$effect(() => {
+		if (selectionOwner.isOutbid && selectedIndex !== null) selectedIndex = null;
+	});
+
+	// Genres: hand the hovered or selected genre to the page (e.g. to list its songs).
+	$effect(() => {
+		if (groupBy !== 'genre') return;
+		const label = activeIndex === null ? null : rows[activeIndex]?.label;
+		hoveredGenre = label ? genres.find((genre) => genre.label === label) : undefined;
+	});
 </script>
 
 <figure class="ridgeline">
@@ -103,7 +128,7 @@
 
 	<svg
 		viewBox={`0 0 ${plot.width} ${height}`}
-		role="img"
+		role="group"
 		aria-label={`${METRICS[metric].label} je ${groupBy === 'genre' ? 'Genre' : 'Zehntel des Laufs'}: Median ${rows
 			.map((row) => `${row.label}: ${format(row.median)}`)
 			.join(', ')} ${UNITS[metric]}.`}
@@ -138,13 +163,21 @@
 
 		{#each rows as row, index (row.label)}
 			{@const base = baseline(index)}
-			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<g
 				class="row"
 				class:edge={isEmphasized(index)}
-				class:active={hoveredIndex === index}
-				onpointerenter={() => hover(index)}
-				onpointerleave={() => hover(null)}
+				class:active={activeIndex === index}
+				class:selected={selectedIndex === index}
+				role="button"
+				tabindex="0"
+				aria-pressed={selectedIndex === index}
+				aria-label={`${row.label}: Median ${format(row.median)} ${UNITS[metric]}`}
+				onpointerenter={() => (hoveredIndex = index)}
+				onpointerleave={() => (hoveredIndex = null)}
+				onfocus={() => (hoveredIndex = index)}
+				onblur={() => (hoveredIndex = null)}
+				onclick={() => toggleSelect(index)}
+				onkeydown={(event) => handleKey(event, index)}
 			>
 				<path class="density" d={areaPath(row.density, base)} fill={color} />
 				<line class="row-axis" x1={plot.left} x2={plot.width - plot.right} y1={base} y2={base} />
@@ -173,11 +206,10 @@
 			{hovered.label}{groupBy === 'progress' ? ' des Laufs' : ''}: Median {format(hovered.median)}
 			{UNITS[metric]}, {hovered.count.toLocaleString('de-DE')} Messpunkte.
 		{:else if groupBy === 'genre'}
-			{fatigue.runCount} Läufe ab 3 km, jeder Messpunkt dem Genre zugeordnet, das gerade lief.
-			Nur Messpunkte, während ich gelaufen (nicht gegangen) bin. Striche markieren den Median.
+			{fatigue.runCount}
+			Nur Messpunkte, während ich gelaufen (nicht gegangen) bin.
 		{:else}
-			{fatigue.runCount} Läufe ab 3 km, jeweils in Zehntel der Strecke geteilt. Nur Messpunkte,
-			während Musik lief und ich gelaufen (nicht gegangen) bin. Striche markieren den Median.
+			{fatigue.runCount} Nur Messpunkte, während Musik lief und ich gelaufen (nicht gegangen) bin.
 		{/if}
 	</figcaption>
 </figure>
@@ -233,11 +265,29 @@
 		vector-effect: non-scaling-stroke;
 	}
 
+	.row {
+		cursor: pointer;
+		outline: none;
+	}
+
 	.row.edge .density,
 	.row.active .density {
 		fill-opacity: 0.95;
 		stroke-opacity: 1;
 		stroke-width: 2;
+	}
+
+	/* Selected: a light outline, as on the tiles. */
+	.row.selected .density {
+		stroke: var(--light);
+		stroke-opacity: 1;
+		stroke-width: 3;
+	}
+
+	.row:focus-visible .density {
+		stroke: var(--light);
+		stroke-opacity: 1;
+		stroke-dasharray: 4 3;
 	}
 
 	.row-axis,

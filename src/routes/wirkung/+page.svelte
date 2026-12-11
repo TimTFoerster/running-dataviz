@@ -110,12 +110,12 @@
 	);
 
 	const paceComparison =
-		'Meine Pace während eines Songs, verglichen mit meiner üblichen Pace an denselben Stellen. Aufwärmen und Auslaufen fallen dabei heraus, weil sie meist an denselben Stellen stattfinden. Ohne selten gelaufene Strecken.';
+		'Meine Pace während eines Songs, verglichen mit meiner üblichen Pace in diesem Streckenabschnitt.';
 </script>
 
 <ChapterPage
 	page="wirkung"
-	lead="Treibt mich Musik an, oder laufe ich einfach mein Tempo? Ich vergleiche meine Pace während eines Songs mit meiner üblichen Pace an denselben Stellen, damit Hügel und Kurven nicht mitzählen."
+	lead="Treibt mich Musik an, oder laufe ich einfach mein Tempo? Ich vergleiche meine Pace während eines Songs mit meiner üblichen Pace an denselben Stellen, damit anstrengende Passagen sich nicht darauf auswirken."
 >
 	<StorySection title="Songs, die mich am meisten beschleunigt haben" description={paceComparison}>
 		{#snippet aside()}
@@ -164,7 +164,7 @@
 	<StorySection
 		title="Puls, Kadenz und Pace je Genre"
 		subtitle="Verteilung während der Songs eines Genres"
-		description="Wie verteilen sich meine Werte, je nachdem welches Genre gerade lief? Die gestrichelte Linie zeigt den Median aller Messpunkte. Fahre über ein Genre, um seine Songs zu sehen."
+		description="Wie verteilen sich meine Werte, je nachdem welches Genre gerade lief? Die gestrichelte Linie zeigt den Median aller Messpunkte."
 	>
 		<FatigueRidgeline groupBy="genre" {metricColors} bind:hoveredGenre={ridgelineGenre} />
 	</StorySection>
@@ -172,7 +172,7 @@
 	<StorySection
 		title="Song-Energie vs. Pace"
 		subtitle="{songPlayCount} Wiedergaben von {playedSongCount} Songs"
-		description="Spotify bewertet Songs nach 'Energie'. Jeder Punkt steht für eine Wiedergabe: die Energie des Songs und meine Pace, während er lief. Gehen und Stehen (langsamer als 8:00 min/km) zählen nicht."
+		description="Spotify bewertet Songs nach 'Energie'. Jeder Punkt steht für eine Wiedergabe: die Energie des Songs und meine Pace, während er lief."
 	>
 		{#snippet aside()}
 			<Legend title="Gehört als:" legendItems={SONG_POSITION_LEGEND} layout="column" />
@@ -191,7 +191,7 @@
 
 	<StorySection
 		title="Songs, die zu meiner Kadenz passen"
-		description="Wie nah meine Schrittfrequenz (durchgezogen) am Takt des Songs (gestrichelt) lag, über den ganzen Song gemittelt. Halbes und doppeltes Tempo zählen auch: 170 Schritte zu 85 BPM sind ebenfalls im Takt."
+		description="Wie nah meine Schrittfrequenz am Beat des Songs lag. Halbes und doppeltes Tempo zählen auch: 170 Schritte zu 85 BPM sind ebenfalls im Takt."
 	>
 		{#snippet aside()}
 			<SongTileLegend
@@ -213,7 +213,7 @@
 
 	<StorySection
 		title="Songs, die zu meinem Puls passen"
-		description="Wie nah mein Puls (durchgezogen) am Takt des Songs (gestrichelt) lag, über den ganzen Song gemittelt. Auch hier zählen halbes und doppeltes Tempo: ein Puls von 170 passt zu einem Song mit 85 BPM."
+		description="Wie nah mein Puls am Beat des Songs lag. Halbes und doppeltes Tempo zählen auch: ein Puls von 170 passt zu einem Song mit 85 BPM."
 	>
 		{#snippet aside()}
 			<SongTileLegend

@@ -27,7 +27,7 @@
 
 <ChapterPage
 	page="training"
-	lead="Von Januar bis September bin ich fast alle Trainingsläufe im Olympiapark gelaufen. Wie schnell war ich, und was passiert im Laufe eines Laufs mit Puls, Schritten und Tempo?"
+	lead="Von Januar bis September bin ich fast alle Trainingsläufe im Olympiapark gelaufen. Wie schnell war ich, und wie unterscheiden sich Puls, Schrittfrequenz und Tempo?"
 >
 	<StorySection
 		title="Meine schnellsten Läufe"
@@ -49,7 +49,7 @@
 	<StorySection
 		title="Meine längsten Läufe"
 		subtitle="Sortiert nach Distanz"
-		description="Die Läufe, mit denen ich mich an die 21,1 km des Halbmarathons herangetastet habe. Abzeichen markieren Läufe über 10 und 15 km."
+		description="Die Läufe, mit denen ich mich an die 21,1 km des Halbmarathons herangetastet habe."
 	>
 		{#snippet aside()}
 			<MetricLegend color={colors.primary} tileColor={colors.secondary} />
@@ -66,9 +66,9 @@
 	</StorySection>
 
 	<StorySection
-		title="Ermüdung im Lauf"
+		title="Verlauf eines Laufs"
 		subtitle="Puls, Kadenz und Pace je Zehntel der Strecke"
-		description="Wie verteilen sich Puls, Schrittfrequenz und Pace am Anfang eines Laufs im Vergleich zum Ende? Steigt der Puls bei gleichem Tempo, ist das Herz-Drift; sinken Kadenz oder Pace, lassen die Beine nach. Das erste Zehntel enthält das Aufwärmen."
+		description="Wie verteilen sich Puls, Schrittfrequenz und Pace am Anfang eines Laufs im Vergleich zum Ende? Auffällig bei allen drei Kategorien sind Aufwärm- (0-10%) und Cooldown-Phase (90-100%)"
 	>
 		<FatigueRidgeline {metricColors} />
 	</StorySection>
