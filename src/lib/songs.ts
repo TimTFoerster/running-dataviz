@@ -82,6 +82,11 @@ export interface SongItem {
 	 * null without BPM or timeline.
 	 */
 	cadenceVsBpm: number | null;
+	/**
+	 * The same for my heart rate: average distance between heart rate and the BPM (halved or
+	 * doubled if closer to my heart rate), in beats per minute; null without BPM or timeline.
+	 */
+	heartRateVsBpm: number | null;
 }
 
 /** Ways a step can fall on the beat: one step per two beats, per beat, or two per beat. */
@@ -167,6 +172,9 @@ function toSongItem(id: string, plays: Play[]): SongItem {
 	const cadenceTimeline = songTimelines[id]?.cadence;
 	const cadence = average(plays, (play) => play.run_avg_cadence_spm);
 	const stepTempo = bpm !== null && cadence !== null ? toStepTempo(bpm, cadence) : null;
+	const heartRateTimeline = songTimelines[id]?.heartRate;
+	const heartRate = average(plays, (play) => play.run_avg_heart_rate);
+	const heartTempo = bpm !== null && heartRate ? toStepTempo(bpm, heartRate) : null;
 
 	return {
 		id,
@@ -213,6 +221,10 @@ function toSongItem(id: string, plays: Play[]): SongItem {
 		cadenceVsBpm:
 			stepTempo !== null && cadenceTimeline
 				? (mean(cadenceTimeline, (value) => Math.abs(value - stepTempo)) ?? null)
+				: null,
+		heartRateVsBpm:
+			heartTempo !== null && heartRateTimeline
+				? (mean(heartRateTimeline, (value) => Math.abs(value - heartTempo)) ?? null)
 				: null
 	};
 }
@@ -259,7 +271,10 @@ export const SONG_FILTERS = {
 	/** Songs during which I ran slower than usual at the same spots. */
 	paceDecrease: ({ paceVsUsual }: SongItem) => paceVsUsual !== null && paceVsUsual.delta > 0,
 	/** Songs with a BPM to compare my cadence with. */
-	cadenceVsBpm: ({ playCount, cadenceVsBpm }: SongItem) => playCount > 0 && cadenceVsBpm !== null
+	cadenceVsBpm: ({ playCount, cadenceVsBpm }: SongItem) => playCount > 0 && cadenceVsBpm !== null,
+	/** Songs with a BPM to compare my heart rate with. */
+	heartRateVsBpm: ({ playCount, heartRateVsBpm }: SongItem) =>
+		playCount > 0 && heartRateVsBpm !== null
 } satisfies Record<string, (song: SongItem) => boolean>;
 
 export type SongFilter = keyof typeof SONG_FILTERS;

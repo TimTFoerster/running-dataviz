@@ -3,12 +3,18 @@
 
 	export const AUDIO_FEATURE_KEYS: AudioFeatureKey[] = ['bpm', 'energy', 'valence', 'danceability'];
 
-	/** The song's tempo is shown with the cadence icon: beat and steps belong together. */
-	export const FEATURE_ICONS: Partial<Record<AudioFeatureKey, string>> = { bpm: 'steps' };
+	/** What a features tile shows: a song, or e.g. a run with its songs' average features. */
+	export interface FeaturesItem {
+		id: string;
+		label: string;
+		/** Second line of the accessible name, e.g. the artist. */
+		artist: string;
+		image: string | null;
+		summary: Record<AudioFeatureKey, number | null>;
+	}
 </script>
 
 <script lang="ts">
-	import type { SongItem } from '#lib/songs.ts';
 	import type { TileProps } from './TileGrid.svelte';
 	import MeterBars, { type Meter } from './MeterBars.svelte';
 	import {
@@ -33,7 +39,7 @@
 		onHover,
 		onHoverMetric
 	}: TileProps & {
-		song: SongItem;
+		song: FeaturesItem;
 		/** Scale per feature: 0 to 1 for the shares, the shown songs' range for BPM. */
 		featureRanges: Record<AudioFeatureKey, MetricRange>;
 		metricColors: MetricColors;
@@ -56,7 +62,7 @@
 			return {
 				key,
 				label: METRICS[key].label,
-				icon: FEATURE_ICONS[key] ?? METRICS[key].icon,
+				icon: METRICS[key].icon,
 				iconUrl: METRICS[key].iconUrl,
 				value: display,
 				accessibleValue: accessible,
@@ -82,7 +88,9 @@
 	onfocus={() => onHover(song.id)}
 	onblur={() => onHover(null)}
 >
-	<img class="cover" src={song.image} alt="" loading="lazy" decoding="async" />
+	{#if song.image}
+		<img class="cover" src={song.image} alt="" loading="lazy" decoding="async" />
+	{/if}
 	<MeterBars {meters} {previewMetric} ariaLabel="Audio-Features" />
 </button>
 

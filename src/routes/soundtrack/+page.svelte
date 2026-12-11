@@ -2,11 +2,12 @@
 	import ChapterPage from '#lib/components/ChapterPage.svelte';
 	import StorySection from '#lib/components/StorySection.svelte';
 	import MetricLegend from '#lib/components/MetricLegend.svelte';
-	import { FEATURE_ICONS } from '#lib/components/SongFeaturesTile.svelte';
 	import GenreRace from '#lib/components/GenreRace.svelte';
 	import SongsGrid from '#lib/components/SongsGrid.svelte';
 	import SongsList from '#lib/components/SongsList.svelte';
 	import SongDetails from '#lib/components/SongDetails.svelte';
+	import ArtistRunsGrid from '#lib/components/ArtistRunsGrid.svelte';
+	import type { ArtistRun } from '#lib/artistRuns.ts';
 	import { PAGE_COLORS } from '#lib/constants.js';
 	import type { GenreCount, SongItem } from '#lib/songs.ts';
 	import type { AudioFeatureKey, SortDirection } from '#lib/metrics.ts';
@@ -16,6 +17,8 @@
 	let genre = $state<GenreCount>();
 	/** Song hovered in either grid. */
 	let activeSong = $state<SongItem>();
+	/** Run hovered in the artist runs grid: its songs show in the aside. */
+	let artistRun = $state<ArtistRun>();
 
 	/** Order of the grid at the end, chosen in its legend: by plays, or by an audio feature. */
 	let sortBy = $state<'playCount' | AudioFeatureKey>('playCount');
@@ -40,7 +43,6 @@
 				color={colors.primary}
 				tileColor={colors.secondary}
 				metrics={['bpm', 'energy', 'valence', 'danceability']}
-				icons={FEATURE_ICONS}
 				title="Farben der Audio-Features"
 			/>
 		{/snippet}
@@ -56,6 +58,22 @@
 		/>
 	</StorySection>
 
+	<StorySection
+		title="Läufe mit einem Künstler"
+		subtitle="Mehr als die Hälfte der Songs von einem Künstler"
+		description="Bei manchen Läufen lief fast nur ein Künstler. Die Kachel zeigt sein meistgespieltes Cover in diesem Lauf. Fahre darüber, um die durchschnittlichen Audio-Features aller Songs des Laufs zu sehen, und rechts seine Songs."
+	>
+		{#snippet aside()}
+			<MetricLegend
+				color={colors.primary}
+				tileColor={colors.secondary}
+				metrics={['bpm', 'energy', 'valence', 'danceability']}
+				title="Farben der Audio-Features"
+			/>
+		{/snippet}
+		<ArtistRunsGrid bind:activeRun={artistRun} color={colors.primary} tileColor={colors.secondary} />
+	</StorySection>
+
 	{#snippet explore()}
 		<StorySection
 			title="Alle Songs"
@@ -67,7 +85,6 @@
 					color={colors.primary}
 					tileColor={colors.secondary}
 					metrics={['bpm', 'energy', 'valence', 'danceability']}
-					icons={FEATURE_ICONS}
 					title="Farben der Audio-Features"
 					defaultSort={{ key: 'playCount', label: 'Wiedergaben', icon: 'play_arrow', direction: 'desc' }}
 					bind:sortBy
@@ -87,7 +104,9 @@
 	{/snippet}
 
 	{#snippet aside()}
-		{#if genre && !activeSong}
+		{#if artistRun && !activeSong}
+			<SongsList run={artistRun.run} highlightColor={colors.secondary} />
+		{:else if genre && !activeSong}
 			<SongsList {genre} />
 		{:else}
 			<SongDetails

@@ -27,6 +27,7 @@
 	let paceIncreaseSong = $state<SongItem>();
 	let paceDecreaseSong = $state<SongItem>();
 	let cadenceSong = $state<SongItem>();
+	let heartRateSong = $state<SongItem>();
 	let gridSong = $state<SongItem>();
 
 	/** What the tiles in "Alle Songs im Vergleich" show: pace vs. usual, or heart rate or cadence vs. the beat. */
@@ -35,7 +36,15 @@
 		tileMetric === 'pace' ? ['pace'] : [tileMetric, 'bpm']
 	);
 	const tileBeatOf = $derived(tileMetric === 'heartRate' ? 'heartRate' : 'cadence');
-	// The tiles always stay sorted by pace vs. usual, so every subtitle says so.
+	/**
+	 * Filter and order of the tiles per shown metric, closest first: most faster than usual,
+	 * or heart rate or cadence closest to the beat.
+	 */
+	const TILE_ORDER = {
+		pace: 'paceVsUsual',
+		heartRate: 'heartRateVsBpm',
+		cadence: 'cadenceVsBpm'
+	} as const;
 	const TILE_SUBTITLES: Record<typeof tileMetric, string> = {
 		pace: 'Meine Pace während des Songs, verglichen mit meiner üblichen Pace an denselben Stellen.',
 		heartRate: 'Mein Puls während des Songs, verglichen mit der Song-BPM',
@@ -58,6 +67,7 @@
 					paceIncreaseSong ??
 					paceDecreaseSong ??
 					cadenceSong ??
+					heartRateSong ??
 					gridSong))
 	);
 
@@ -150,6 +160,30 @@
 		/>
 	</StorySection>
 
+	<StorySection
+		title="Songs, die zu meinem Puls passen"
+		description="Wie nah mein Puls (durchgezogen) am Takt des Songs (gestrichelt) lag, über den ganzen Song gemittelt. Auch hier zählen halbes und doppeltes Tempo: ein Puls von 170 passt zu einem Song mit 85 BPM."
+	>
+		{#snippet aside()}
+			<SongTileLegend
+				color={colors.primary}
+				tileColor={colors.secondary}
+				metrics={['heartRate', 'bpm']}
+				beatOf="heartRate"
+			/>
+		{/snippet}
+		<SongsGrid
+			filter="heartRateVsBpm"
+			sortBy="heartRateVsBpm"
+			limit={6}
+			bind:activeSong={heartRateSong}
+			color={colors.primary}
+			tileColor={colors.secondary}
+			metrics={['heartRate', 'bpm']}
+			beatOf="heartRate"
+		/>
+	</StorySection>
+
 	{#snippet explore()}
 		<StorySection
 			title="Alle Songs im Vergleich"
@@ -173,8 +207,8 @@
 				/>
 			{/snippet}
 			<SongsGrid
-				filter="paceVsUsual"
-				sortBy="paceVsUsual"
+				filter={TILE_ORDER[tileMetric]}
+				sortBy={TILE_ORDER[tileMetric]}
 				bind:activeSong={gridSong}
 				color={colors.primary}
 				tileColor={colors.secondary}

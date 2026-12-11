@@ -133,7 +133,8 @@ if (!halfMarathonAnalysis) {
 /** The half marathon as a whole (start time and all songs). */
 export const halfMarathon = {
 	startTime: halfMarathonAnalysis.start_time,
-	duration: halfMarathonAnalysis.summary.duration_s,
+	// The official finishing time, not the watch's, so it matches HALF_MARATHON_TIME everywhere.
+	duration: HALF_MARATHON_TIME.split(':').reduce((total, part) => total * 60 + Number(part), 0),
 	songs: halfMarathonAnalysis.songs_played
 };
 

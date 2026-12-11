@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { SongItem } from '#lib/songs.ts';
 	import { METRICS, formatEnergy, formatPace, type AudioFeatureKey } from '#lib/metrics.ts';
-	import { FEATURE_ICONS } from './SongFeaturesTile.svelte';
 
 	let {
 		activeSong,
@@ -35,8 +34,8 @@
 			return {
 				key,
 				label: METRICS[key].label,
-				icon: FEATURE_ICONS[key] ?? METRICS[key].icon,
-				iconUrl: FEATURE_ICONS[key] ? undefined : METRICS[key].iconUrl,
+				icon: METRICS[key].icon,
+				iconUrl: METRICS[key].iconUrl,
 				value: key === 'bpm' ? `${Math.round(value)} bpm` : formatEnergy(value)
 			};
 		});
