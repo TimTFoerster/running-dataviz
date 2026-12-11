@@ -24,10 +24,10 @@
 			href="/{chapter.id}"
 			style:--card-color={PAGE_COLORS[chapter.id as PageId].primary}
 		>
-			<span class="number">Kapitel {chapter.number}</span>
+			<!-- <span class="number">Kapitel {chapter.number}</span> -->
 			<strong class="title">{chapter.title}</strong>
 			<span class="teaser">{chapter.teaser}</span>
-			<span class="more" aria-hidden="true">Lesen →</span>
+			<!-- <span class="more" aria-hidden="true">Lesen →</span> -->
 		</a>
 	{/each}
 </nav>
@@ -43,7 +43,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.75rem;
-		min-height: var(--item-size);
+		/* min-height: var(--item-size); */
 		padding: 1rem;
 		background: var(--card-color);
 		color: var(--light);
@@ -54,11 +54,6 @@
 	.chapter-card:hover,
 	.chapter-card:focus-visible {
 		filter: brightness(0.92);
-	}
-
-	.number,
-	.more {
-		font-size: 0.85rem;
 	}
 
 	.title {

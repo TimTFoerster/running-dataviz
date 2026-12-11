@@ -3,10 +3,15 @@ import songTimelines from 'virtual:song-timelines';
 import { shortSubgenre } from '#lib/genres.ts';
 import { runsAnalysis, HALF_MARATHON_RUN_ID, type SongPlay } from '#lib/runs.ts';
 
+/** One play of a song: where and when, and how fast I ran to it. */
 export interface SongContext {
+	runId: string;
 	location: string;
 	activity: string;
 	startTime: string;
+	/** My average pace during the play, in min/km. */
+	pace: number | null;
+	skipped: boolean;
 }
 
 /** Metric values over the course of a song, sampled at equal steps, averaged over its plays. */
@@ -34,6 +39,7 @@ export interface SongItem {
 	/** Completed (not skipped) plays. */
 	playCount: number;
 	runCount: number;
+	/** Every play, skipped ones included, in the order played. */
 	contexts: SongContext[];
 	/** Averages over all plays of the song. */
 	summary: {
@@ -88,6 +94,19 @@ function toStepTempo(bpm: number, cadence: number) {
 	);
 }
 
+/** What a song's beat is compared with on a tile: my steps or my heart beats per minute. */
+export type BeatMetric = 'cadence' | 'heartRate';
+
+/**
+ * The song's BPM, halved or doubled to the value closest to my average cadence or heart rate
+ * while it played; null without BPM.
+ */
+export function beatTempo(song: SongItem, of: BeatMetric): number | null {
+	if (of === 'cadence') return song.stepTempo;
+	const { bpm, heartRate } = song.summary;
+	return bpm === null || !heartRate ? null : toStepTempo(bpm, heartRate);
+}
+
 interface Play extends SongPlay {
 	run_id: string;
 	previousSongPace: number | null;
@@ -112,9 +131,12 @@ const formatGenre = (genre: string | null, subgenre: string | null) =>
 function toContext(play: Play): SongContext {
 	const isHalfMarathon = play.run_id === HALF_MARATHON_RUN_ID;
 	return {
+		runId: play.run_id,
 		location: isHalfMarathon ? 'Englischer Garten' : 'Olympiapark',
 		activity: isHalfMarathon ? 'Halbmarathon' : 'Training',
-		startTime: play.start_ts
+		startTime: play.start_ts,
+		pace: typeof play.run_avg_pace_min_km === 'number' ? play.run_avg_pace_min_km : null,
+		skipped: play.skipped
 	};
 }
 
@@ -156,7 +178,8 @@ function toSongItem(id: string, plays: Play[]): SongItem {
 		image: firstPlay.cover_url,
 		playCount: completedPlays.length,
 		runCount: new Set(completedPlays.map((play) => play.run_id)).size,
-		contexts: completedPlays.map(toContext),
+		// Skipped plays too, so a song opened from a run's song list always finds its play there.
+		contexts: plays.map(toContext),
 		summary: {
 			pace: average(plays, (play) => play.run_avg_pace_min_km),
 			distance: (average(plays, (play) => play.run_distance_m) ?? 0) / 1000,

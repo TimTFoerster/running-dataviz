@@ -22,7 +22,9 @@
 		title = 'Farben der Kennzahlen',
 		defaultSort,
 		sortBy = $bindable(),
-		sortDirection = $bindable()
+		sortDirection = $bindable(),
+		selectTitle,
+		selected = $bindable()
 	}: {
 		/** The grid's page color and tile color: the metric colors avoid both, as in the grid. */
 		color: string;
@@ -39,6 +41,12 @@
 		defaultSort?: DefaultSort<K>;
 		sortBy?: K;
 		sortDirection?: SortDirection;
+		/**
+		 * Makes the entries buttons choosing one metric (e.g. which one the tiles show), under
+		 * this heading. Bind `selected`. Ignored with `defaultSort`.
+		 */
+		selectTitle?: string;
+		selected?: MetricKey;
 	} = $props();
 
 	const colors = $derived(getMetricColors([color, tileColor]));
@@ -126,6 +134,26 @@
 		<p class="visually-hidden" aria-live="polite">
 			Sortiert nach {activeLabel}, {DIRECTION_TEXT[sortDirection ?? 'asc']}
 		</p>
+	</div>
+{:else if selectTitle}
+	<div class="metric-legend-sort">
+		<p class="sort-title">{selectTitle}</p>
+		<ul class="metric-legend" aria-label={selectTitle}>
+			{#each metrics as key (key)}
+				{@const active = selected === key}
+				<li>
+					<button
+						type="button"
+						class:active
+						style:--metric-color={colors[key]}
+						aria-pressed={active}
+						onclick={() => (selected = key)}
+					>
+						{@render metricContent(key)}
+					</button>
+				</li>
+			{/each}
+		</ul>
 	</div>
 {:else}
 	<ul class="metric-legend" aria-label={title}>

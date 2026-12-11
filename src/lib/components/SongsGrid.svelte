@@ -3,7 +3,14 @@
 	import TileGrid from './TileGrid.svelte';
 	import SongTile, { SONG_METRIC_KEYS, type SongMetricKey } from './SongTile.svelte';
 	import SongFeaturesTile, { AUDIO_FEATURE_KEYS } from './SongFeaturesTile.svelte';
-	import { allSongs, SONG_FILTERS, type SongFilter, type SongItem } from '#lib/songs.ts';
+	import {
+		allSongs,
+		beatTempo,
+		SONG_FILTERS,
+		type BeatMetric,
+		type SongFilter,
+		type SongItem
+	} from '#lib/songs.ts';
 	import {
 		getMetricColors,
 		getRange,
@@ -41,7 +48,8 @@
 		limit = null,
 		metrics = SONG_METRIC_KEYS,
 		variant = 'timeline',
-		features = AUDIO_FEATURE_KEYS
+		features = AUDIO_FEATURE_KEYS,
+		beatOf = 'cadence'
 	}: {
 		/** Which songs to show (see SONG_FILTERS); ignored when `songs` is given. */
 		filter?: SongFilter;
@@ -64,6 +72,8 @@
 		variant?: 'timeline' | 'features';
 		/** Audio features shown as bars in the `features` variant, in this order. */
 		features?: AudioFeatureKey[];
+		/** What the song's BPM line is compared with: drawn on that metric's scale and in its color. */
+		beatOf?: BeatMetric;
 		/** Adds a last tile linking to this page ("Mehr anzeigen"). */
 		moreLink?: PageId;
 	} = $props();
@@ -90,7 +100,8 @@
 
 	// One scale per metric over the shown songs, so the lines can be compared between tiles.
 	// The usual pace shares the pace scale, so it counts towards it too (else it gets cut off).
-	// The song's BPM is drawn on the cadence scale, so beat and steps can be compared directly.
+	// The song's BPM is drawn on the scale of what it's compared with (cadence or heart rate),
+	// so both can be read against each other; the beat lines count towards that scale too.
 	const timelineRanges = $derived.by(() => {
 		const timelines = visibleSongs.flatMap((song) => (song.timeline ? [song.timeline] : []));
 		if (timelines.length === 0) return null;
@@ -100,10 +111,16 @@
 					? [...timeline.pace, ...(timeline.comparedPace ?? []), ...(timeline.usualPace ?? [])]
 					: timeline[key]
 			);
+		const beats = metrics.includes('bpm')
+			? visibleSongs.flatMap((song) => beatTempo(song, beatOf) ?? [])
+			: [];
 		const ranges = Object.fromEntries(
-			TIMELINE_METRIC_KEYS.map((key) => [key, getRange(valuesOf(key), RANGE_TRIM)])
+			TIMELINE_METRIC_KEYS.map((key) => [
+				key,
+				getRange(key === beatOf ? [...valuesOf(key), ...beats] : valuesOf(key), RANGE_TRIM)
+			])
 		) as Record<TimelineMetricKey, MetricRange>;
-		return { ...ranges, bpm: ranges.cadence };
+		return { ...ranges, bpm: ranges[beatOf] };
 	});
 
 	// Shares (energy, valence, danceability) are on a fixed 0–1 scale; BPM spans the shown songs.
@@ -134,7 +151,7 @@
 		{#if variant === 'features'}
 			<SongFeaturesTile {song} {featureRanges} {metricColors} {features} {...tileProps} />
 		{:else}
-			<SongTile {song} {timelineRanges} {metricColors} metricKeys={metrics} {...tileProps} />
+			<SongTile {song} {timelineRanges} {metricColors} metricKeys={metrics} {beatOf} {...tileProps} />
 		{/if}
 	{/snippet}
 </TileGrid>

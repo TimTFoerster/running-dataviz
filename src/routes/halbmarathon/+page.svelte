@@ -12,6 +12,7 @@
 	import RunMap from '#lib/components/RunMap.svelte';
 	import RunsGrid from '#lib/components/RunsGrid.svelte';
 	import SongsList from '#lib/components/SongsList.svelte';
+	import NextChapterLink from '#lib/components/NextChapterLink.svelte';
 	import { PAGE_COLORS } from '#lib/constants.js';
 	import { HALF_MARATHON_METERS_PER_UNIT, halfMarathonTracks } from '#lib/runTracks.ts';
 	import {
@@ -88,12 +89,14 @@
 			tileColor={colors.secondary}
 			showDistanceBestMarker={false}
 		/>
+		<NextChapterLink page="halbmarathon" />
 	</DataList>
 </main>
 
 <SongsList
 	run={activeLap ?? halfMarathon}
 	paceColor={getMetricColors([colors.primary, colors.secondary]).pace}
+	highlightColor={colors.secondary}
 />
 
 <style>

@@ -1,4 +1,8 @@
 import { readFileSync } from 'node:fs';
+import { isSkipped } from '../src/lib/skips.js';
+
+/** A play from song_plays.json, skipped only if skipped within its first minute (see skips.js). */
+const withSkips = (play) => ({ ...play, skipped: isSkipped(play.skipped, play.ms_played) });
 import { fileURLToPath } from 'node:url';
 import { group, interpolateNumber, mean, range, rollup } from 'd3';
 import { createLocationBaseline, pointDurations, weightedMean } from './locationBaseline.js';
@@ -154,7 +158,7 @@ export function songTimelines(source) {
 		load(id) {
 			if (id !== RESOLVED_ID) return;
 			this.addWatchFile(sourcePath);
-			const plays = JSON.parse(readFileSync(sourcePath, 'utf8'));
+			const plays = JSON.parse(readFileSync(sourcePath, 'utf8')).map(withSkips);
 			return `export default ${JSON.stringify(buildTimelines(plays))};`;
 		}
 	};

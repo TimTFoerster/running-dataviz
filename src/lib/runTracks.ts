@@ -169,7 +169,9 @@ const LANDMARKS = {
 	seeAbkuerzung: { label: 'See-Abkürzung', x: 742, y: 585 },
 	berg: { label: 'Olympiaberg', x: 644, y: 720 },
 	tollwood: { label: 'Tollwood-Gelände', x: 555, y: 834 },
-	tollwoodAbkuerzung: { label: 'Tollwood-Abkürzung', x: 560, y: 784 }
+	tollwoodAbkuerzung: { label: 'Tollwood-Abkürzung', x: 560, y: 784 },
+	// Projected from its GPS position (48.17694, 11.55611) like the routes.
+	bmwWelt: { label: 'BMW Welt', x: 770, y: 417 }
 } satisfies Record<string, { label: string; x: number; y: number }>;
 
 type LandmarkId = keyof typeof LANDMARKS;
@@ -183,7 +185,8 @@ export const olympiaparkLandmarks = pickLandmarks([
 	'stadion',
 	'see',
 	'berg',
-	'tollwood'
+	'tollwood',
+	'bmwWelt'
 ]);
 
 /** Landmarks labelled on the Olympiapark page's map (without the map underneath). */
@@ -204,7 +207,8 @@ const FEATURED_RUNS: { id: string; landmarks: LandmarkId[] }[] = [
 	{ id: '404504262917', landmarks: ['see', 'seeAbkuerzung'] },
 	{ id: '427755622415', landmarks: ['tum', 'stadion', 'halle', 'dorf', 'tollwood'] },
 	{ id: '402452230867', landmarks: ['berg', 'see'] },
-	{ id: '442655146466', landmarks: ['see', 'tollwood', 'tollwoodAbkuerzung'] }
+	{ id: '442655146466', landmarks: ['see', 'tollwood', 'tollwoodAbkuerzung'] },
+	{ id: '420689972227', landmarks: ['see', 'tollwood', 'tum', 'dorf', 'halle', 'stadion', 'bmwWelt'] }
 ];
 
 export const featuredRunIds = FEATURED_RUNS.map((run) => run.id);

@@ -7,7 +7,7 @@
 
 <script lang="ts">
 	import { area, curveCatmullRom, line } from 'd3';
-	import type { SongItem } from '#lib/songs.ts';
+	import { beatTempo, type BeatMetric, type SongItem } from '#lib/songs.ts';
 	import type { TileProps } from './TileGrid.svelte';
 	import {
 		METRICS,
@@ -33,6 +33,7 @@
 		timelineRanges,
 		metricColors,
 		metricKeys = SONG_METRIC_KEYS,
+		beatOf = 'cadence',
 		selected,
 		previewMetric = null,
 		onSelect,
@@ -45,6 +46,8 @@
 		metricColors: MetricColors;
 		/** Metrics to draw and list, in this order. */
 		metricKeys?: SongMetricKey[];
+		/** What the BPM line is compared with: its scale (via timelineRanges) and color. */
+		beatOf?: BeatMetric;
 	} = $props();
 
 	/** Unique per tile, for the clip paths of the pace gap. */
@@ -93,8 +96,9 @@
 
 	const metrics = $derived.by(() => {
 		const { pace, heartRate, cadence, bpm } = song.summary;
-		// The beat line sits at the song's tempo in steps (half or double the BPM if closer).
-		const { stepTempo } = song;
+		// The beat line sits at the song's tempo in steps or heart beats (half or double the BPM
+		// if closer to my cadence or heart rate).
+		const stepTempo = beatTempo(song, beatOf);
 		const tempoFactor =
 			bpm === null || stepTempo === null || stepTempo === bpm ? '' : stepTempo > bpm ? '×2' : '÷2';
 		const formattedPace = formatPace(pace);
@@ -116,7 +120,11 @@
 				accessible:
 					bpm === null
 						? 'nicht verfügbar'
-						: `${Math.round(bpm)} BPM${tempoFactor ? `, als Schritte ${tempoFactor}` : ''}`
+						: `${Math.round(bpm)} BPM${
+								tempoFactor
+									? `, ${beatOf === 'cadence' ? 'als Schritte' : 'mit dem Puls verglichen'} ${tempoFactor}`
+									: ''
+							}`
 			}
 		};
 
@@ -145,7 +153,8 @@
 				icon: METRICS[key].icon,
 				value: values[key].display,
 				accessibleValue: values[key].accessible,
-				color: metricColors[key],
+				// The beat takes the color of what it's compared with.
+				color: key === 'bpm' ? metricColors[beatOf] : metricColors[key],
 				dash: DASHED[key],
 				path,
 				referencePath,

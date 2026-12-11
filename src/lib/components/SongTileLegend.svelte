@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { getMetricColors } from '#lib/metrics.ts';
+	import type { BeatMetric } from '#lib/songs.ts';
 	import { SONG_METRIC_KEYS, type SongMetricKey } from './SongTile.svelte';
 
 	let {
 		color,
 		tileColor,
 		metrics = SONG_METRIC_KEYS,
+		beatOf = 'cadence',
 		title = 'Legende'
 	}: {
 		/** The grid's page color and tile color, so the colors match its SongsGrid. */
@@ -13,6 +15,8 @@
 		tileColor: string;
 		/** The metrics the SongsGrid shows. */
 		metrics?: SongMetricKey[];
+		/** What the SongsGrid compares the BPM with; the beat line takes its color. */
+		beatOf?: BeatMetric;
 		/** Read by screen readers only. */
 		title?: string;
 	} = $props();
@@ -34,7 +38,7 @@
 
 	const items = $derived.by(() => {
 		const colors = getMetricColors([color, tileColor]);
-		return metrics.flatMap((key) => ITEMS[key](colors[key]));
+		return metrics.flatMap((key) => ITEMS[key](key === 'bpm' ? colors[beatOf] : colors[key]));
 	});
 </script>
 

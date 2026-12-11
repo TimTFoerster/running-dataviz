@@ -42,7 +42,7 @@
 		wirkung: fastestGenre
 			? `Ob Musik mich antreibt: Am schnellsten lief ich zu ${fastestGenre.label}, im Schnitt ${formatPace(fastestGenre.pace)} min/km.`
 			: 'Ob Musik mich antreibt, und welche Songs mich bremsen.',
-		halbmarathon: `Das Finale: 21,1 km im Englischen Garten in ${HALF_MARATHON_TIME}, Runde für Runde.`
+		halbmarathon: `Das Finale: 21,1 km im Englischen Garten in ${HALF_MARATHON_TIME}`
 	};
 </script>
 
@@ -64,6 +64,7 @@
 			<div class="map-runs">
 				<RunsGrid
 					ids={featuredRunIds}
+					sortBy="date"
 					layout="list"
 					bind:activeRun={mapRun}
 					color={colors.primary}
@@ -94,7 +95,11 @@
 	</StorySection>
 
 	{#snippet aside()}
-		<SongsList run={mapRun} paceColor={getMetricColors([colors.primary, colors.secondary]).pace} />
+		<SongsList
+			run={mapRun}
+			paceColor={getMetricColors([colors.primary, colors.secondary]).pace}
+			highlightColor={colors.secondary}
+		/>
 	{/snippet}
 </ChapterPage>
 

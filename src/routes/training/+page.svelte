@@ -113,7 +113,7 @@
 	{/snippet}
 
 	{#snippet aside()}
-		<SongsList run={activeRun} paceColor={metricColors.pace} />
+		<SongsList run={activeRun} paceColor={metricColors.pace} highlightColor={colors.secondary} />
 	{/snippet}
 </ChapterPage>
 

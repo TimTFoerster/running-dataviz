@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { SongPlay } from '#lib/runs.ts';
-	import type { GenreCount, SongItem } from '#lib/songs.ts';
-	import { songPaceRange } from '#lib/runs.ts';
+	import { songsById, type GenreCount, type SongItem } from '#lib/songs.ts';
+	import { formatDuration, songPaceRange } from '#lib/runs.ts';
 	import {
 		formatEnergy,
 		formatPace,
@@ -10,6 +10,7 @@
 		type MetricRange
 	} from '#lib/metrics.ts';
 	import SongsListItem, { type SongsListEntry } from './SongsListItem.svelte';
+	import SongDetails from './SongDetails.svelte';
 
 	type SongMetric = 'plays' | 'pace' | 'paceVsUsual' | 'energy';
 
@@ -21,10 +22,11 @@
 		subtitle = '',
 		songMetric = 'plays',
 		paceColor = undefined,
-		paceScale = 'list'
+		paceScale = 'list',
+		highlightColor = undefined
 	}: {
 		/** Run (or lap) whose songs are listed, in the order played, with their pace. */
-		run?: { songs: SongPlay[]; startTime: string } | null;
+		run?: { songs: SongPlay[]; startTime: string; duration?: number } | null;
 		/** Genre whose songs are listed (most played or fastest first, see `songMetric`). */
 		genre?: GenreCount | null;
 		/** Any songs to list, in the given order, under `title` and `subtitle`. */
@@ -40,7 +42,20 @@
 		 * slowest = 1 %, to show the differences within a run) or `all` (the same for all songs of all runs).
 		 */
 		paceScale?: 'list' | 'all';
+		/** Color of the run a song was opened from, in its details: the page's secondary color. */
+		highlightColor?: string;
 	} = $props();
+
+	/** A row of the list with what's needed to open the song's details. */
+	type Row = SongsListEntry & { songId: string; startTime: string | null };
+
+	/** The song opened from this list, with the list it belongs to. */
+	let opened = $state.raw<{ songId: string; startTime: string | null; from: unknown } | null>(null);
+	/** The listed songs, run or genre: when it changes, the opened song closes. */
+	const listed = $derived(songItems ?? genre ?? run);
+	const openedSong = $derived(
+		opened && opened.from === listed ? songsById.get(opened.songId) : undefined
+	);
 
 	const formatVsUsual = (value: { delta: number } | null) =>
 		value ? `${formatPaceChange(value.delta)} min/km ggü. üblich` : 'kein Vergleich';
@@ -72,8 +87,10 @@
 		}
 	};
 
-	const fromSongItem = (song: SongItem): SongsListEntry => ({
+	const fromSongItem = (song: SongItem): Row => ({
 		key: song.id,
+		songId: song.id,
+		startTime: null,
 		title: song.label,
 		artist: song.artist,
 		image: song.image,
@@ -83,11 +100,13 @@
 	});
 
 	/** Songs of a run follow each other, so each shows its pace change from the one before. */
-	const fromRunSong = (song: SongPlay, index: number, songs: SongPlay[]): SongsListEntry => {
+	const fromRunSong = (song: SongPlay, index: number, songs: SongPlay[]): Row => {
 		const pace = song.run_avg_pace_min_km;
 		const previousPace = songs[index - 1]?.run_avg_pace_min_km;
 		return {
 			key: `${song.track_id}-${index}`,
+			songId: song.track_id,
+			startTime: song.start_ts,
 			title: song.track_name,
 			artist: song.artist,
 			image: song.cover_url,
@@ -114,7 +133,7 @@
 	/** Which source is listed: `songs` first, then `genre`, then `run`. */
 	const source = $derived(songItems ? 'songs' : genre ? 'genre' : run ? 'run' : null);
 
-	const rows = $derived.by((): SongsListEntry[] | null => {
+	const rows = $derived.by((): Row[] | null => {
 		if (songItems) return songItems.map(fromSongItem);
 		if (genre) {
 			const order = genreOrder[songMetric];
@@ -157,26 +176,50 @@
 	});
 </script>
 
-<aside class="aside-right songs-aside" aria-label={heading.ariaLabel}>
-	<h2>
-		<span class="heading-title">{heading.title}</span>
-		<span class="heading-subtitle">{heading.subtitle}</span>
-	</h2>
-	{#if rows}
-		{#if rows.length > 0}
-			<ul class="songs-list" style:--pace-color={paceColor}>
-				{#each rows as song (song.key)}
-					<SongsListItem {song} {paceRange} />
-				{/each}
-			</ul>
+{#if openedSong}
+	<SongDetails
+		activeSong={openedSong}
+		ariaLabel="Details des Songs"
+		highlightStart={opened?.startTime}
+		{highlightColor}
+		onBack={() => (opened = null)}
+	/>
+{:else}
+	<aside class="aside-right songs-aside" aria-label={heading.ariaLabel}>
+		<div class="heading">
+			<h2>
+				<span class="heading-title">{heading.title}</span>
+				<span class="heading-subtitle">{heading.subtitle}</span>
+			</h2>
+			{#if source === 'run' && run?.duration}
+				<!-- Total run time, right of date and time. -->
+				<p class="run-duration">
+					<span class="duration-value">{formatDuration(run.duration)}</span>
+					<span class="duration-label">Laufzeit</span>
+				</p>
+			{/if}
+		</div>
+		{#if rows}
+			{#if rows.length > 0}
+				<ul class="songs-list" style:--pace-color={paceColor}>
+					{#each rows as song (song.key)}
+						<SongsListItem
+							{song}
+							{paceRange}
+							onSelect={() =>
+								(opened = { songId: song.songId, startTime: song.startTime, from: listed })}
+						/>
+					{/each}
+				</ul>
+			{:else}
+				<span class="material-symbols-outlined">music_off</span>
+				<p class="songs-empty">Keine Songs erfasst.</p>
+			{/if}
 		{:else}
-			<span class="material-symbols-outlined">music_off</span>
-			<p class="songs-empty">Keine Songs erfasst.</p>
+			<p class="songs-empty">Fahre über einen Lauf, um die Songs zu sehen.</p>
 		{/if}
-	{:else}
-		<p class="songs-empty">Fahre über einen Lauf, um die Songs zu sehen.</p>
-	{/if}
-</aside>
+	</aside>
+{/if}
 
 <style>
 	.songs-aside {
@@ -185,8 +228,34 @@
 		overflow-y: auto;
 	}
 
-	.songs-aside h2 {
+	.heading {
+		display: flex;
+		justify-content: space-between;
+		align-items: start;
+		gap: 1rem;
 		margin-bottom: 0.75rem;
+	}
+
+	.heading h2 {
+		margin: 0;
+	}
+
+	/* Value above its label, sized like date and time on the left. */
+	.run-duration {
+		display: grid;
+		justify-items: end;
+		margin: 0;
+		font-size: 24px;
+		line-height: 118%;
+		text-align: right;
+	}
+
+	.duration-value {
+		font-variant-numeric: tabular-nums;
+	}
+
+	.duration-label {
+		font-size: 0.75em;
 	}
 
 	.heading-title,

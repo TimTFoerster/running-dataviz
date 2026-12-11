@@ -92,7 +92,6 @@
 		{:else}
 			<SongDetails
 				{activeSong}
-				showPace={false}
 				emptyTitle="Musik beim Laufen"
 				emptyMessage="Bewege die Maus über einen Song, um seine Durchschnittswerte zu sehen."
 				ariaLabel="Durchschnittswerte des Songs"

@@ -3,6 +3,8 @@
 	import StorySection from '#lib/components/StorySection.svelte';
 	import Legend from '#lib/components/Legend.svelte';
 	import SongTileLegend from '#lib/components/SongTileLegend.svelte';
+	import MetricLegend from '#lib/components/MetricLegend.svelte';
+	import type { SongMetricKey } from '#lib/components/SongTile.svelte';
 	import OppositeDiagram, { SONG_POSITION_LEGEND } from '#lib/components/OppositeDiagram.svelte';
 	import SongsGrid from '#lib/components/SongsGrid.svelte';
 	import GenreRace from '#lib/components/GenreRace.svelte';
@@ -26,6 +28,19 @@
 	let paceDecreaseSong = $state<SongItem>();
 	let cadenceSong = $state<SongItem>();
 	let gridSong = $state<SongItem>();
+
+	/** What the tiles in "Alle Songs im Vergleich" show: pace vs. usual, or heart rate or cadence vs. the beat. */
+	let tileMetric = $state<'pace' | 'heartRate' | 'cadence'>('pace');
+	const tileMetrics = $derived<SongMetricKey[]>(
+		tileMetric === 'pace' ? ['pace'] : [tileMetric, 'bpm']
+	);
+	const tileBeatOf = $derived(tileMetric === 'heartRate' ? 'heartRate' : 'cadence');
+	// The tiles always stay sorted by pace vs. usual, so every subtitle says so.
+	const TILE_SUBTITLES: Record<typeof tileMetric, string> = {
+		pace: 'Meine Pace während des Songs, verglichen mit meiner üblichen Pace an denselben Stellen.',
+		heartRate: 'Mein Puls während des Songs, verglichen mit der Song-BPM',
+		cadence: 'Mein Schrittfrequenz während des Songs, verglichen mit der Song-BPM'
+	};
 	let paceGenre = $state<GenreCount>();
 	/** Genre hovered in the genre ridgeline. */
 	let ridgelineGenre = $state<GenreCount>();
@@ -139,11 +154,23 @@
 		<StorySection
 			title="Alle Songs im Vergleich"
 			stickyText
-			subtitle="Sortiert nach Pace ggü. üblich, schnellste zuerst"
+			subtitle={TILE_SUBTITLES[tileMetric]}
 			description={paceComparison}
 		>
 			{#snippet aside()}
-				<SongTileLegend color={colors.primary} tileColor={colors.secondary} metrics={['pace']} />
+				<MetricLegend
+					color={colors.primary}
+					tileColor={colors.secondary}
+					metrics={['pace', 'heartRate', 'cadence']}
+					selectTitle="Auf den Covern zeigen"
+					bind:selected={tileMetric}
+				/>
+				<SongTileLegend
+					color={colors.primary}
+					tileColor={colors.secondary}
+					metrics={tileMetrics}
+					beatOf={tileBeatOf}
+				/>
 			{/snippet}
 			<SongsGrid
 				filter="paceVsUsual"
@@ -151,7 +178,8 @@
 				bind:activeSong={gridSong}
 				color={colors.primary}
 				tileColor={colors.secondary}
-				metrics={['pace']}
+				metrics={tileMetrics}
+				beatOf={tileBeatOf}
 			/>
 		</StorySection>
 	{/snippet}

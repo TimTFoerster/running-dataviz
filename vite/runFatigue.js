@@ -1,4 +1,8 @@
 import { readFileSync } from 'node:fs';
+import { isSkipped } from '../src/lib/skips.js';
+
+/** A play from song_plays.json, skipped only if skipped within its first minute (see skips.js). */
+const withSkips = (play) => ({ ...play, skipped: isSkipped(play.skipped, play.ms_played) });
 import { fileURLToPath } from 'node:url';
 import { median, range, rollup } from 'd3';
 
@@ -137,7 +141,7 @@ export function runFatigue(songPlaysSource, runsSource) {
 			if (id !== RESOLVED_ID) return;
 			this.addWatchFile(toPath(songPlaysSource));
 			this.addWatchFile(toPath(runsSource));
-			const plays = JSON.parse(readFileSync(toPath(songPlaysSource), 'utf8'));
+			const plays = JSON.parse(readFileSync(toPath(songPlaysSource), 'utf8')).map(withSkips);
 			const runs = JSON.parse(readFileSync(toPath(runsSource), 'utf8'));
 			return `export default ${JSON.stringify(buildFatigue(plays, runs))};`;
 		}

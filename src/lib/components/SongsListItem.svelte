@@ -22,11 +22,14 @@
 
 	let {
 		song,
-		paceRange
+		paceRange,
+		onSelect
 	}: {
 		song: SongsListEntry;
 		/** Pace at full width (min) and at 1 % (max), in min/km. */
 		paceRange: MetricRange;
+		/** Makes the whole row a button, e.g. to open the song's details. */
+		onSelect?: () => void;
 	} = $props();
 
 	const paceBarWidth = $derived(metricScale(paceRange, [1, 100], true));
@@ -41,45 +44,78 @@
 
 <li class="song">
 	{#if song.image}
-    <img class="song-art" src={song.image} alt="" loading="lazy" decoding="async" />
+		<img class="song-art" src={song.image} alt="" loading="lazy" decoding="async" />
 	{:else}
-    <span class="song-art" aria-hidden="true"></span>
+		<span class="song-art" aria-hidden="true"></span>
 	{/if}
 	<span class="song-details">
 		<span class="song-title">{song.title}</span>
 		<span class="song-artist">{song.artist}</span>
 	</span>
-    <span class="song-stat">
-        {#if delta !== null}
-            <span
-                class="pace-delta"
-                class:pace-improved={delta < 0}
-                class:pace-worsened={delta > 0}
-                aria-label={deltaLabel}
-            >
-                {formatPaceChange(delta)}
-            </span>
-        {/if}
-        {#if song.stat}
-            {#if song.skipped}
-                <span class="material-symbols-outlined skip-icon" title="Übersprungen" aria-label="Übersprungen">fast_forward</span>
-            {/if}
-            <span class="stat-value" aria-label={song.stat.label}>{song.stat.value}</span>
-            <span class="stat-unit" aria-hidden="true">{song.stat.unit}</span>
-        {/if}
-    </span>
+	<span class="song-stat">
+		{#if delta !== null}
+			<span
+				class="pace-delta"
+				class:pace-improved={delta < 0}
+				class:pace-worsened={delta > 0}
+				aria-label={deltaLabel}
+			>
+				{formatPaceChange(delta)}
+			</span>
+		{/if}
+		{#if song.stat}
+			{#if song.skipped}
+				<span
+					class="material-symbols-outlined skip-icon"
+					title="Übersprungen"
+					aria-label="Übersprungen"
+				>
+					fast_forward
+				</span>
+			{/if}
+			<span class="stat-value" aria-label={song.stat.label}>{song.stat.value}</span>
+			<span class="stat-unit" aria-hidden="true">{song.stat.unit}</span>
+		{/if}
+	</span>
 	{#if song.pace !== null}
 		<span class="pace-bar" style:width={`${paceBarWidth(song.pace)}%`} aria-hidden="true"></span>
+	{/if}
+	{#if onSelect}
+		<!-- Covers the whole row, so the layout stays the list's subgrid. -->
+		<button
+			type="button"
+			class="select"
+			aria-label={`Details zu ${song.title} von ${song.artist}`}
+			onclick={onSelect}
+		></button>
 	{/if}
 </li>
 
 <style>
 	/* Columns come from the list (subgrid), so the pace column fits its widest entry in every row. */
 	.song {
+		position: relative;
 		display: grid;
 		grid-column: 1 / -1;
 		grid-template-columns: subgrid;
 		align-items: center;
+	}
+
+	.select {
+		position: absolute;
+		inset: -0.25rem;
+		padding: 0;
+		border: 0;
+		background: none;
+		cursor: pointer;
+	}
+
+	.select:hover {
+		background: color-mix(in srgb, currentColor 6%, transparent);
+	}
+
+	.select:focus-visible {
+		outline: 2px dashed currentColor;
 	}
 
 	/* Delta, value and unit stacked, right-aligned; a skip icon sits left of the value. */

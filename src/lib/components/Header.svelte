@@ -1,8 +1,8 @@
 <script>
 	import { PAGE_COLORS, PAGES } from '#lib/constants.js';
 	import NavButton from './NavButton.svelte';
-	import logo from '#lib/assets/logo.svg';
 	import Footer from './Footer.svelte';
+	import logo from '#lib/assets/logo.svg';
 
 	const navItems = PAGES;
 	let { navCount = navItems.length + 1 } = $props();
@@ -10,9 +10,7 @@
 
 <nav class="site-navigation" style:--nav-count={navCount}>
 	<div>
-		<NavButton href="/" color={PAGE_COLORS.index.primary}>
-			<img class="logo header-item" src={logo} alt="Startseite" />
-		</NavButton>
+		<NavButton href="/" label="Meine kleine Olympiade" color={PAGE_COLORS.index.primary} />
 	</div>
 	{#each navItems as item (item.id)}
     <div>
@@ -22,12 +20,22 @@
     <div>
         <Footer>
             <!-- <span>inspiriert von olympia 1972 (otl aicher)</span> -->
+            <span class="logo" style:--logo-url={`url("${logo}")`} aria-hidden="true"></span>
             <span>&copy; timfoerster</span>
         </Footer>
     </div>
 </nav>
 
 <style>
+	/* The logo is white: drawn as a mask in the text color, so it shows on the light footer. */
+	.logo {
+		display: block;
+		width: 3rem;
+		aspect-ratio: 425 / 353;
+		background: currentColor;
+		mask: var(--logo-url) center / contain no-repeat;
+	}
+
 	nav {
         display: flex;
         flex-direction: column;
@@ -48,10 +56,4 @@
         flex: 1;
         min-height: 0;
     }
-
-	/* Fixed size, so the hover bar doesn't squeeze it. */
-	.logo {
-		width: calc((var(--navitem-size) - 2rem) * 0.75);
-		height: auto;
-	}
 </style>

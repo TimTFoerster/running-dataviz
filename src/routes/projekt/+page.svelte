@@ -22,8 +22,9 @@
 				also auch.
 			</li>
 			<li>
-				Übersprungene Songs: Songs, die ich nur übersprungen habe, fehlen in den
-				Auswertungen über Songs.
+				Übersprungene Songs: Als übersprungen zählt ein Song, wenn ich ihn innerhalb der
+				ersten Minute weitergeschaltet habe. Später weitergeschaltete Songs zählen als gehört.
+				Songs, die ich nur übersprungen habe, fehlen in den Auswertungen über Songs.
 			</li>
 			<li>
 				Ermüdung und Genres: Nur Läufe ab 3 km und nur Messpunkte, während Musik lief und ich
