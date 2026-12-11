@@ -10,7 +10,7 @@ Usage:
     python3 scripts/build_previews.py           # only songs not in previews.json yet
     python3 scripts/build_previews.py --all     # look up every song again
 
-The API allows about 20 requests a minute, so a full run takes ~25 minutes.
+The API allows about 20 requests a minute; at one every 5s a full run takes ~40 minutes.
 """
 
 import json
@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "src/lib/assets/data"
 OUT = DATA / "previews.json"
 MISSES = Path(__file__).resolve().parent / "previews_misses.txt"
-DELAY_S = 3.2
+DELAY_S = 5
 COUNTRIES = ["DE", "US"]
 
 
@@ -36,7 +36,7 @@ def normalize(text: str) -> str:
     text = re.sub(r"\(.*?\)|\[.*?\]", " ", text)
     text = re.sub(r"\s-\s.*$", " ", text)  # "Song - Remastered 2011"
     text = re.sub(r"\b(feat|ft|featuring|with)\b.*$", " ", text)
-    text = text.replace("&", " and ")
+    text = text.replace("&", " and ").replace("'", "")  # "can't" -> "cant", not "can t"
     return " ".join(re.sub(r"[^a-z0-9]+", " ", text).split())
 
 
@@ -54,21 +54,44 @@ def collect_songs() -> dict[str, tuple[str, str]]:
     return songs
 
 
-def search(term: str, country: str) -> list[dict]:
-    query = urllib.parse.urlencode(
-        {"term": term, "media": "music", "entity": "song", "limit": 15, "country": country}
-    )
+def fetch(endpoint: str, params: dict) -> list[dict]:
+    query = urllib.parse.urlencode(params)
     # curl instead of urllib: python.org builds on macOS often lack SSL certificates.
-    command = ["curl", "-sSf", "--max-time", "20", f"https://itunes.apple.com/search?{query}"]
+    command = ["curl", "-sSf", "--max-time", "20", f"https://itunes.apple.com/{endpoint}?{query}"]
     for attempt in range(4):
         try:
             output = subprocess.run(command, capture_output=True, check=True, text=True).stdout
             return json.loads(output).get("results", [])
         except Exception as error:  # 403/429 when rate-limited
-            wait = 30 * (attempt + 1)
+            wait = 60 * (attempt + 1)
             print(f"  ! {error}, waiting {wait}s", flush=True)
             time.sleep(wait)
     return []
+
+
+def search(term: str, country: str) -> list[dict]:
+    params = {"term": term, "media": "music", "entity": "song", "limit": 15, "country": country}
+    return fetch("search", params)
+
+
+artist_cache: dict[tuple[str, str], list[dict]] = {}
+
+
+def artist_songs(artist: str, country: str) -> list[dict]:
+    """Up to 200 songs of the artist. Search misses some songs that this lookup lists."""
+    key = (normalize(artist), country)
+    if key not in artist_cache:
+        params = {"term": artist, "media": "music", "entity": "musicArtist", "limit": 5, "country": country}
+        artists = fetch("search", params)
+        time.sleep(DELAY_S)
+        match = next((a for a in artists if normalize(a.get("artistName", "")) == key[0]), None)
+        songs = []
+        if match:
+            params = {"id": match["artistId"], "entity": "song", "limit": 200, "country": country}
+            songs = [r for r in fetch("lookup", params) if r.get("wrapperType") == "track"]
+            time.sleep(DELAY_S)
+        artist_cache[key] = songs
+    return artist_cache[key]
 
 
 def score(result: dict, title: str, artist: str) -> int:
@@ -91,6 +114,11 @@ def find_preview(title: str, artist: str) -> str | None:
     for country in COUNTRIES:
         results = search(term, country)
         time.sleep(DELAY_S)
+        match = next((r for r in results if score(r, title, artist) == 2), None)
+        if match:
+            return match["previewUrl"]
+    for country in COUNTRIES:
+        results = artist_songs(first_artist(artist), country)
         match = next((r for r in results if score(r, title, artist) == 2), None)
         if match:
             return match["previewUrl"]
