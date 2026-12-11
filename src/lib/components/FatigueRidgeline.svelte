@@ -82,6 +82,9 @@
 	/** A value as shown: pace as m:ss, the others rounded. */
 	const format = (value: number | null) => (metric === 'pace' ? formatPace(value) : round(value));
 
+	/** Only genre rows lead somewhere (their songs); the tenths of a run are just read. */
+	const interactive = $derived(groupBy === 'genre');
+
 	let hoveredIndex = $state<number | null>(null);
 	/** Row selected by click, kept when the metric changes (rows stay the same). */
 	let selectedIndex = $state<number | null>(null);
@@ -102,6 +105,20 @@
 		event.preventDefault();
 		toggleSelect(index);
 	}
+
+	/** Makes a row a toggle button: hover and focus preview it, click selects it. */
+	const rowButton = (index: number, row: { label: string; median: number | null }) => ({
+		role: 'button',
+		tabindex: 0,
+		'aria-pressed': selectedIndex === index,
+		'aria-label': `${row.label}: Median ${format(row.median)} ${UNITS[metric]}`,
+		onpointerenter: () => (hoveredIndex = index),
+		onpointerleave: () => (hoveredIndex = null),
+		onfocus: () => (hoveredIndex = index),
+		onblur: () => (hoveredIndex = null),
+		onclick: () => toggleSelect(index),
+		onkeydown: (event: KeyboardEvent) => handleKey(event, index)
+	});
 
 	// Another diagram selected something: drop our selection.
 	$effect(() => {
@@ -168,16 +185,8 @@
 				class:edge={isEmphasized(index)}
 				class:active={activeIndex === index}
 				class:selected={selectedIndex === index}
-				role="button"
-				tabindex="0"
-				aria-pressed={selectedIndex === index}
-				aria-label={`${row.label}: Median ${format(row.median)} ${UNITS[metric]}`}
-				onpointerenter={() => (hoveredIndex = index)}
-				onpointerleave={() => (hoveredIndex = null)}
-				onfocus={() => (hoveredIndex = index)}
-				onblur={() => (hoveredIndex = null)}
-				onclick={() => toggleSelect(index)}
-				onkeydown={(event) => handleKey(event, index)}
+				class:interactive
+				{...interactive ? rowButton(index, row) : {}}
 			>
 				<path class="density" d={areaPath(row.density, base)} fill={color} />
 				<line class="row-axis" x1={plot.left} x2={plot.width - plot.right} y1={base} y2={base} />
@@ -206,10 +215,9 @@
 			{hovered.label}{groupBy === 'progress' ? ' des Laufs' : ''}: Median {format(hovered.median)}
 			{UNITS[metric]}, {hovered.count.toLocaleString('de-DE')} Messpunkte.
 		{:else if groupBy === 'genre'}
-			{fatigue.runCount}
-			Nur Messpunkte, während ich gelaufen (nicht gegangen) bin.
+			{fatigue.runCount} Läufe. Nur Messpunkte, während ich gelaufen (nicht gegangen) bin.
 		{:else}
-			{fatigue.runCount} Nur Messpunkte, während Musik lief und ich gelaufen (nicht gegangen) bin.
+			{fatigue.runCount} Läufe. Nur Messpunkte, während Musik lief und ich gelaufen (nicht gegangen) bin.
 		{/if}
 	</figcaption>
 </figure>
@@ -266,8 +274,21 @@
 	}
 
 	.row {
-		cursor: pointer;
 		outline: none;
+	}
+
+	.row.interactive {
+		cursor: pointer;
+	}
+
+	.row.interactive .density {
+		transition: filter 0.15s;
+	}
+
+	/* Hovered row lights up a little, so it's clear it can be clicked. */
+	.row.interactive:hover .density,
+	.row.interactive:focus-visible .density {
+		filter: brightness(1.2);
 	}
 
 	.row.edge .density,
