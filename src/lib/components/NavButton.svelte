@@ -78,7 +78,7 @@
 	}
 
 	.nav-btn:has(.icon):not(.active):hover {
-		box-shadow: inset -1rem 0 0 var(--light);
+		box-shadow: inset -0.75rem 0 0 var(--light);
 	}
 
 	.nav-btn:has(.icon):not(.active):hover.collapsing {
@@ -94,7 +94,7 @@
 	}
 
 	.nav-btn:not(.active):hover {
-		border-right-width: 1rem;
+		border-right-width: 0.75rem;
 	}
 
 	.nav-btn:not(.active):hover.collapsing {
