@@ -29,3 +29,7 @@ npm run build    # statischer Build
 ```
 
 Hörproben neu abrufen: `python3 scripts/build_previews.py` (fragt nur Songs ohne Hörprobe ab, `--all` für alle).
+
+## Hinweise KI-Nutzung
+
+Für die Implementierung wurde Google Gemini, Github Copilot und Claude Code benutzt. Alle Inhalte wurden von mir geprüft.
