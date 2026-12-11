@@ -1,62 +1,31 @@
-# sv
+# Meine kleine Olympiade
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+In der ersten Jahreshälfte 2026 habe ich für einen Halbmarathon trainiert, die meisten Läufe im Münchner Olympiapark. Dabei habe ich fast immer Musik gehört. Diese Datenvisualisierung untersucht, ob und wie die Musik meine Läufe beeinflusst hat: Pace, Puls und Schrittfrequenz im Vergleich zu Songs, Genres und Audio-Features.
 
-## Creating a project
+Gebaut mit [SvelteKit](https://svelte.dev) und [D3](https://d3js.org).
 
-If you're seeing this, you've probably already done this step. Congrats!
+## Daten und APIs
 
-```sh
-# create a new project
-npx sv create my-app
-```
+- **Laufdaten:** eigene Aufzeichnungen mit einer Garmin Fenix 5x (GPS, Pace, Puls, Schrittfrequenz)
+- **Hörverlauf und Cover:** [Spotify](https://www.spotify.com)
+- **Genres:** [MusicBrainz](https://musicbrainz.org) API
+- **Audio-Features** (z. B. BPM, Energie, Tanzbarkeit): [ReccoBeats](https://reccobeats.com) API
+- **Hörproben:** 30-Sekunden-Vorschauen von [Apple Music](https://music.apple.com), abgerufen über die [iTunes Search API](https://performance-partners.apple.com/search-api)
+- **Karte:** Kartendaten © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright)
 
-To recreate this project with the same configuration:
+## Design
 
-```sh
-# recreate this project
-npx sv@1.7.1 create --template minimal --no-types --add prettier --install npm running
-```
+- Farben und Gestaltung inspiriert von Otl Aichers Erscheinungsbild für die Olympischen Spiele 1972 in München
+- Piktogramm „Läufer“ von Otl Aicher
+- Icons: [Material Symbols](https://fonts.google.com/icons) von Google
+- Icon „Tanzen“ von [Icons8](https://icons8.com)
 
-## Adding features
-
-Add features to your project with `sv add`:
-
-```sh
-npx sv add
-```
-
-For example, to add Tailwind CSS:
+## Entwicklung
 
 ```sh
-npx sv add tailwindcss
+npm install
+npm run dev      # Entwicklungsserver
+npm run build    # statischer Build
 ```
 
-## Developing
-
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
-
-```sh
-npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
-```
-
-## Building
-
-To create a production version of your app:
-
-```sh
-npm run build
-```
-
-You can preview the production build with `npm run preview`.
-
-## Deploying to GitHub Pages
-
-The `Deploy to GitHub Pages` workflow builds and deploys the site when changes are
-pushed to `main`, or when run manually from the Actions tab. In the repository
-settings, set **Pages → Build and deployment → Source** to **GitHub Actions**.
-
-The Pages base path is derived from the repository name during the workflow build.
+Hörproben neu abrufen: `python3 scripts/build_previews.py` (fragt nur Songs ohne Hörprobe ab, `--all` für alle).

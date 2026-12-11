@@ -49,6 +49,7 @@
 			<li>Musik: mein Hörverlauf aus Spotify</li>
             <li>Genres: Über die API von MusicBrainz bezogen</li>
             <li>Audio-Features: Über die API von ReccoBeats bezogen</li>
+            <li>Hörproben: 30-Sekunden-Vorschauen von Apple Music</li>
 			<li>
 				Karte: Kartendaten von
 				<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap-Mitwirkende</a>.
