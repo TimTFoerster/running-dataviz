@@ -22,7 +22,7 @@
 	const playing = $derived(active && preview.playing);
 </script>
 
-<span class="preview-cover {size}" class:active>
+<span class="preview-cover {size}" class:active class:playing>
 	<img class="art" src={image} alt="" {loading} decoding="async" />
 	{#if available}
 		<button
@@ -75,7 +75,9 @@
 		transition: opacity 0.15s;
 	}
 
+	/* Stays visible while playing, so it's clear which song the music comes from. */
 	.preview-cover:hover .play,
+	.playing .play,
 	.play:focus-visible {
 		opacity: 1;
 	}
